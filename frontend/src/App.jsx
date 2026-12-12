@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { api, isDemoMode, supabase } from './services/api';
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
@@ -11,6 +11,7 @@ import { usePreferences } from './context/PreferencesContext';
 
 export default function App() {
   const { pathname, hash } = useLocation();
+  const navigate = useNavigate();
   const { language } = usePreferences();
   const [session, setSession] = useState(undefined);
   const [profile, setProfile] = useState(undefined);
@@ -81,8 +82,11 @@ export default function App() {
   }, [pathname]);
 
   async function logout() {
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
     try { sessionStorage.removeItem('gmh-admin-subadmin-preview'); } catch { /* Nothing to clear. */ }
-    await supabase.auth.signOut();
+    setAdminPreview(null);
+    navigate('/account', { replace: true });
   }
 
   const visibleProfile = profile?.role === 'admin' && adminPreview

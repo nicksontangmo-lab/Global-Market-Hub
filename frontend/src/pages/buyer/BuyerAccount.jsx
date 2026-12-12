@@ -22,7 +22,15 @@ export default function Account(){
     if(mode==='register'&&form.password!==form.confirmPassword){setMessage('Passwords do not match.');return;}
     setBusy(true);
     try{
-      if(mode==='login'){const{error}=await supabase.auth.signInWithPassword({email:form.email,password:form.password});if(error)throw error;navigate('/buyer');}
+      if(mode==='login'){
+        const{data,error}=await supabase.auth.signInWithPassword({email:form.email,password:form.password});
+        if(error)throw error;
+        const{data:profile,error:profileError}=await supabase.from('profiles').select('role').eq('id',data.user.id).maybeSingle();
+        if(profileError){await supabase.auth.signOut();throw profileError;}
+        const destination={admin:'/admin',sub_admin:'/admin',seller:'/seller',buyer:'/buyer'}[profile?.role];
+        if(!destination){await supabase.auth.signOut();throw new Error('Your account profile is missing. Contact support.');}
+        navigate(destination,{replace:true});
+      }
       else{const{data,error}=await supabase.auth.signUp({email:form.email,password:form.password,options:{data:{full_name:form.full_name,role:'buyer',privacy_policy_accepted:true,privacy_policy_version:PRIVACY_POLICY_VERSION}}});if(error)throw error;setMessage(data.session?'Account created.':'Account created. Check your email to confirm, then sign in.');if(data.session)navigate('/buyer');}
     }catch(e){setMessage(e.message);}finally{setBusy(false);}
   }
