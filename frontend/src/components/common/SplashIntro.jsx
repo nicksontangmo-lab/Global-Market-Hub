@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { usePreferences } from '../../context/PreferencesContext';
 
+const INTRO_STORAGE_KEY = 'gmh-intro-seen';
+
 const slides = {
   en: [
     {
@@ -54,7 +56,10 @@ export default function SplashIntro() {
   const { language } = usePreferences();
   const fr = language === 'fr';
   const currentSlides = slides[fr ? 'fr' : 'en'];
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(() => {
+    try { return localStorage.getItem(INTRO_STORAGE_KEY) !== 'true'; }
+    catch { return true; }
+  });
   const [current, setCurrent] = useState(0);
 
   useEffect(() => {
@@ -67,6 +72,7 @@ export default function SplashIntro() {
   if (!open) return null;
 
   function finish() {
+    try { localStorage.setItem(INTRO_STORAGE_KEY, 'true'); } catch { /* Keep this session usable when storage is disabled. */ }
     setOpen(false);
   }
 

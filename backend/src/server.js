@@ -40,6 +40,9 @@ export const supabase = createClient(
 );
 
 export const app = express();
+// Render forwards one trusted proxy hop. Use req.ip from that hop for accurate
+// rate limiting without trusting arbitrary client-supplied X-Forwarded-For.
+app.set('trust proxy', process.env.NODE_ENV === 'production' ? 1 : false);
 app.use(helmet());
 const configuredOrigins = (process.env.FRONTEND_ORIGIN || '')
   .split(',').map(origin => origin.trim()).filter(Boolean);
@@ -77,7 +80,7 @@ app.use(express.json({ limit: '1mb' }));
 app.use('/api', rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-8', legacyHeaders: false }));
 
 const api = express.Router();
-const fail = (res, error, status = 400) => res.status(status).json({
+const fail = (res, error, status = 500) => res.status(status).json({
   error: process.env.NODE_ENV === 'production' ? 'Request failed' : (error?.message || 'Request failed')
 });
 
