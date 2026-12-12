@@ -183,7 +183,7 @@ function readPreference(key,fallback,choices){
 
 export function PreferencesProvider({children}){
   const [language,setLanguage]=useState(()=>readPreference('gmh-language','en',['en','fr']));
-  const [mode,setMode]=useState(()=>readPreference('gmh-mode','light',['light','dark']));
+  const [mode,setMode]=useState('light');
   useEffect(()=>{document.documentElement.lang=language;document.documentElement.dataset.theme='forest';document.documentElement.dataset.mode=mode;try{localStorage.setItem('gmh-language',language);localStorage.setItem('gmh-mode',mode);localStorage.removeItem('gmh-theme');}catch{/* Preferences remain active until this page closes. */}},[language,mode]);
   useEffect(()=>{
     function translatedText(original){
