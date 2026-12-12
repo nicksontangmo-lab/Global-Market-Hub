@@ -9,7 +9,10 @@ import { randomUUID } from 'node:crypto';
 import { createAuthMiddleware, createOptionalAuthMiddleware, roles, permission } from './middleware/auth.js';
 
 const required = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'];
-if (process.env.NODE_ENV === 'production') {
+// Render sets RENDER=true at runtime; use it as a production signal even if
+// NODE_ENV is missing from a manually configured service.
+const isProduction = process.env.NODE_ENV === 'production' || process.env.RENDER === 'true';
+if (isProduction) {
   const missing = required.filter(key => !process.env[key]);
   if (missing.length) throw new Error(`Missing required production configuration: ${missing.join(', ')}`);
   if (!process.env.FRONTEND_ORIGIN?.trim()) throw new Error('FRONTEND_ORIGIN must be set to the trusted frontend origin(s) in production.');
@@ -42,7 +45,7 @@ export const supabase = createClient(
 export const app = express();
 // Render forwards one trusted proxy hop. Use req.ip from that hop for accurate
 // rate limiting without trusting arbitrary client-supplied X-Forwarded-For.
-app.set('trust proxy', process.env.NODE_ENV === 'production' ? 1 : false);
+app.set('trust proxy', isProduction ? 1 : false);
 app.use(helmet());
 const configuredOrigins = (process.env.FRONTEND_ORIGIN || '')
   .split(',').map(origin => origin.trim()).filter(Boolean);
@@ -67,7 +70,7 @@ function isLocalDevelopmentOrigin(origin) {
 app.use(cors({
   origin(origin, callback) {
     // Requests without an Origin header are non-browser clients; browser origins must be allowlisted.
-    if (!origin || configuredOrigins.includes(origin) || (process.env.NODE_ENV !== 'production' && isLocalDevelopmentOrigin(origin))) {
+    if (!origin || configuredOrigins.includes(origin) || (!isProduction && isLocalDevelopmentOrigin(origin))) {
       return callback(null, true);
     }
     return callback(null, false);
@@ -81,7 +84,7 @@ app.use('/api', rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draf
 
 const api = express.Router();
 const fail = (res, error, status = 500) => res.status(status).json({
-  error: process.env.NODE_ENV === 'production' ? 'Request failed' : (error?.message || 'Request failed')
+  error: isProduction ? 'Request failed' : (error?.message || 'Request failed')
 });
 
 const auth = createAuthMiddleware(supabase);
