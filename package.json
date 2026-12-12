@@ -1,0 +1,13 @@
+{
+  "name": "global-market-hub",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "install:all": "npm install --prefix frontend && npm install --prefix backend",
+    "dev": "npm run dev --prefix frontend -- --host 0.0.0.0 --open",
+    "dev:frontend": "npm run dev --prefix frontend -- --host 0.0.0.0 --open",
+    "dev:api": "npm run dev --prefix backend",
+    "build": "npm run build --prefix frontend",
+    "test": "npm test --prefix backend"
+  }
+}

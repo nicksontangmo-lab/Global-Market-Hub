@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Global Market Hub</title>
+  <defs>
+    <linearGradient id="globe" x1=".08" y1=".08" x2=".88" y2=".94"><stop stop-color="#39b9ff"/><stop offset=".52" stop-color="#0877e8"/><stop offset="1" stop-color="#063579"/></linearGradient>
+    <linearGradient id="orbit" x1=".1" y1="0" x2=".9" y2="1"><stop stop-color="#ff9e0b"/><stop offset="1" stop-color="#f45a08"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#071a3a"/>
+  <circle cx="256" cy="221" r="166" fill="url(#globe)"/>
+  <path d="m185 96 37-16 28 11 8 26-22 20-4 33-24 14-20-18-34 7-20-22 14-35 26-8zM292 118l34-22 39 10 16 24-17 25-35 3-15 22-31-8-11-27zM327 213l42 9 28 29-15 31-25 11-6 51-30 40-28-12 6-44-22-26 13-33zM191 235l33-14 29 22 11 39-19 22-3 47-31 27-23-24 11-43-23-24z" fill="#eef8ff"/>
+  <path d="M79 286c53 93 176 132 298 67" fill="none" stroke="url(#orbit)" stroke-width="24" stroke-linecap="round"/>
+  <path d="M96 187c69-92 207-120 318-47" fill="none" stroke="url(#orbit)" stroke-width="21" stroke-linecap="round"/>
+  <path d="M112 201h45l25 119c3 13 13 22 26 22h111c13 0 24-8 28-21l26-75H181" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="224" cy="384" r="18" fill="#fff"/><circle cx="316" cy="384" r="18" fill="#fff"/>
+</svg>
