@@ -9,7 +9,9 @@ export { supabase };
 
 const defaultApiOrigin = typeof window === 'undefined'
   ? 'http://localhost:4000'
-  : `${window.location.protocol}//${window.location.hostname}:4000`;
+  : import.meta.env.PROD
+    ? 'https://global-market-hub-f8pa.onrender.com'
+    : `${window.location.protocol}//${window.location.hostname}:4000`;
 const configuredApi = (import.meta.env.VITE_API_URL || defaultApiOrigin).replace(/\/$/, '');
 export const API = configuredApi.endsWith('/api') ? configuredApi : `${configuredApi}/api`;
 const previewProductsKey = 'gmh-preview-seller-products';

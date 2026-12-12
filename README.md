@@ -83,7 +83,7 @@ Frontend:
 - `VITE_SUPABASE_PUBLISHABLE_KEY` (the client also accepts the legacy `VITE_SUPABASE_ANON_KEY`)
 - `VITE_API_URL`
 
-If `VITE_API_URL` is empty, the frontend uses the current hostname on port 4000. Set it to your deployed HTTPS API URL (with or without `/api`) for production.
+If `VITE_API_URL` is empty, development uses the current hostname on port 4000 and production uses `https://global-market-hub-f8pa.onrender.com`. Set `VITE_API_URL` only when deploying to a different API URL (with or without `/api`).
 
 Backend:
 - `SUPABASE_URL`
