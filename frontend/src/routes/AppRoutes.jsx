@@ -4,8 +4,6 @@ import ProtectedRoute from '../components/common/ProtectedRoute';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 const Catalogue=lazy(()=>import('../pages/buyer/Catalogue'));
 const ProductDetails=lazy(()=>import('../pages/buyer/ProductDetails'));
-const BuyerAccount=lazy(()=>import('../pages/buyer/BuyerAccount'));
-const BuyerDashboard=lazy(()=>import('../pages/buyer/BuyerDashboard'));
 const BuyerEnquiries=lazy(()=>import('../pages/buyer/BuyerEnquiries'));
 const Cart=lazy(()=>import('../pages/buyer/Cart'));
 const RoleAuth=lazy(()=>import('../shared/RoleAuth'));
@@ -25,22 +23,18 @@ const NotFound=lazy(()=>import('../pages/errors/NotFound'));
 const PrivacyPolicy=lazy(()=>import('../pages/errors/PrivacyPolicy'));
 const FAQ=lazy(()=>import('../pages/info/FAQ'));
 const HowItWorks=lazy(()=>import('../pages/info/HowItWorks'));
-const PasswordRecovery=lazy(()=>import('../pages/errors/PasswordRecovery'));
 
 export default function AppRoutes({ session, profile }) {
   return <Suspense fallback={<div className="section route-loading"><LoadingSpinner label="Loading page..."/></div>}><Routes>
     <Route path="/" element={<Catalogue/>}/>
     <Route path="/catalogue" element={<Catalogue/>}/>
     <Route path="/products/:id" element={<ProductDetails/>}/>
-    <Route path="/account" element={<BuyerAccount/>}/>
+    <Route path="/account" element={<Catalogue/>}/>
     <Route path="/privacy" element={<PrivacyPolicy/>}/>
-    <Route path="/forgot-password" element={<PasswordRecovery/>}/>
-    <Route path="/reset-password" element={<PasswordRecovery reset/>}/>
     <Route path="/faq" element={<FAQ/>}/>
     <Route path="/how-it-works" element={<HowItWorks/>}/>
     <Route path="/enquiries" element={<BuyerEnquiries/>}/>
     <Route path="/cart" element={<Cart session={session}/>}/>
-    <Route path="/buyer" element={<ProtectedRoute session={session} profile={profile} allowedRoles={['buyer']}><BuyerDashboard/></ProtectedRoute>}/>
     <Route path="/seller/login" element={<RoleAuth role="seller"/>}/>
     <Route path="/seller/register" element={<RoleAuth role="seller" register/>}/>
     <Route path="/admin/login" element={<RoleAuth role="admin"/>}/>

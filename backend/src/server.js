@@ -145,7 +145,7 @@ api.post('/enquiries', publicWriteLimiter, async (req, res) => {
   const schema = z.object({
     product_id: z.string().uuid().optional().nullable(),
     buyer_name: z.string().trim().min(2).max(100),
-    buyer_phone: z.string().trim().regex(/^\+237\d{9}$/, 'Enter a valid Cameroon phone number with the +237 prefix.'),
+    buyer_phone: z.string().trim().regex(/^\+[1-9]\d{6,14}$/, 'Choose a country code and enter a valid phone number.'),
     quantity: z.coerce.number().int().positive().default(1),
     message: z.string().trim().min(5).max(2000)
   });
@@ -160,7 +160,7 @@ api.post('/enquiries', publicWriteLimiter, async (req, res) => {
 api.post('/order-requests', publicWriteLimiter, optionalAuth, async (req, res) => {
   const schema = z.object({
     buyer_name: z.string().trim().min(2).max(100),
-    buyer_phone: z.string().trim().regex(/^\+237\d{9}$/, 'Enter a valid Cameroon phone number with the +237 prefix.'),
+    buyer_phone: z.string().trim().regex(/^\+[1-9]\d{6,14}$/, 'Choose a country code and enter a valid phone number.'),
     message: z.string().trim().max(1800).optional().default(''),
     items: z.array(z.object({
       product_id: z.string().uuid(),
@@ -203,7 +203,7 @@ api.post('/order-requests', publicWriteLimiter, optionalAuth, async (req, res) =
       buyer_email: req.user?.email || null,
       buyer_phone: parsed.data.buyer_phone,
       quantity: item.quantity,
-      message: `Order ${orderReference}: ${product.name} x${item.quantity}. ${note || 'Please confirm availability and delivery details for this product.'}`
+      message: `Order ${orderReference}: ${product.name} (Product ID: ${product.id}) x${item.quantity}. ${note || 'Please confirm availability and delivery details for this product.'}`
     };
   });
   const { data, error } = await supabase.from('enquiries').insert(enquiries).select();

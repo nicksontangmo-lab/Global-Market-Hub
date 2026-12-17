@@ -606,6 +606,27 @@ textarea::placeholder {
   box-shadow: 0 0 0 3px rgb(22 116 81 / 10%);
 }
 
+.cameroon-phone select {
+  width: min(58%, 220px);
+  min-width: 132px;
+  border: 0;
+  border-right: 1px solid #dce6df;
+  border-radius: 0;
+  background: #f3f8f4;
+  color: var(--green-dark);
+  font-weight: 600;
+}
+
+.cameroon-phone select:focus {
+  outline: 0;
+  box-shadow: none;
+}
+
+.cameroon-phone input:disabled {
+  background: #f8faf8;
+  cursor: not-allowed;
+}
+
 .phone-prefix {
   display: flex;
   align-items: center;
@@ -1293,14 +1314,26 @@ html[data-mode="dark"] .eyebrow { color: #82d9a8; }
 
 .how-it-works-page { max-width: 1240px; }
 .how-hero {
+  display: block;
+  position: relative;
+  top: auto;
+  width: 100%;
   max-width: 820px;
+  height: auto;
+  min-height: 0;
   margin: 0 auto clamp(28px, 5vw, 54px);
   padding: clamp(24px, 6vw, 56px);
   border: 1px solid var(--line);
   border-radius: 24px;
   background: linear-gradient(135deg, var(--surface), var(--green-soft));
   text-align: center;
+  align-items: initial;
+  justify-content: initial;
+  z-index: auto;
+  box-sizing: border-box;
 }
+.how-hero > * { position: static; max-width: 100%; }
+.how-hero h1 { overflow-wrap: anywhere; }
 .how-hero h1 { margin: 12px 0; font-size: clamp(30px, 5vw, 48px); line-height: 1.12; letter-spacing: -.035em; }
 .how-hero p { max-width: 680px; margin: 0 auto; color: var(--ink-soft); font-size: clamp(15px, 2vw, 18px); line-height: 1.75; }
 .how-steps-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 18px; }

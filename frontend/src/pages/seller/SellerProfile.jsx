@@ -6,10 +6,10 @@ import SellerTabs from '../../components/layout/SellerTabs';
 import CameroonPhoneInput, { formatCameroonPhone } from '../../components/common/CameroonPhoneInput';
 
 export default function SellerProfile({profile}){
-  const [form,setForm]=useState({full_name:profile?.full_name||'',phone:String(profile?.phone||'').replace(/\D/g,'').replace(/^237/,''),business_name:'',business_description:'',address:''});
+  const [form,setForm]=useState({full_name:profile?.full_name||'',phone:profile?.phone||'',business_name:'',business_description:'',address:''});
   const [message,setMessage]=useState('');
   const [busy,setBusy]=useState(false);
-  useEffect(()=>{api('/seller/profile').then(data=>setForm(previous=>({...previous,...data,phone:String(data.phone||'').replace(/\D/g,'').replace(/^237/, '')}))).catch(error=>setMessage(error.message));},[]);
+  useEffect(()=>{api('/seller/profile').then(data=>setForm(previous=>({...previous,...data,phone:data.phone||''}))).catch(error=>setMessage(error.message));},[]);
   async function submit(e){e.preventDefault();setBusy(true);setMessage('');try{await api('/seller/profile',{method:'PATCH',body:JSON.stringify({...form,phone:formatCameroonPhone(form.phone)})});setMessage('Your business profile has been saved.');}catch(e){setMessage(e.message);}finally{setBusy(false);}}
   return <main className="section seller-profile-page"><div className="section-heading"><div><span className="eyebrow">SELLER CENTRE</span><h2>Business profile</h2><p className="muted">Keep your contact and shop details clear for buyers.</p></div><span className="pill"><BadgeCheck size={14}/>{profile?.seller_status||'pending'} seller</span></div><SellerTabs />
     <div className="seller-profile-summary"><span className="seller-profile-avatar"><Building2 size={23}/></span><div><span className="eyebrow">YOUR STOREFRONT</span><h3>{form.business_name||'Business name'}</h3><p>{form.business_description||'Add a short introduction to help buyers learn about your business.'}</p></div></div>

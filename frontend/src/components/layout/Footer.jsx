@@ -27,7 +27,6 @@ export default function Footer() {
           <h3>Marketplace</h3>
           <Link to="/catalogue">{fr ? 'Parcourir les produits' : 'Browse products'}</Link>
           <Link to="/cart">{fr ? 'Votre panier' : 'Your cart'}</Link>
-          <Link to="/account">{fr ? 'Compte acheteur' : 'Buyer account'}</Link>
         </nav>
 
         <nav className="footer-column" aria-label={fr ? 'Liens vendeurs' : 'Seller links'}>
