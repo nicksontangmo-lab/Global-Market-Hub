@@ -6,10 +6,13 @@ import { isDemoMode } from '../../services/api';
 import { supabase } from '../../utils/supabase';
 import ProductCard from '../../components/products/ProductCard';
 import { demoProducts } from '../../services/demoProducts';
+import { usePreferences } from '../../context/PreferencesContext';
+import { categoryLabel } from '../../services/categoryLabels';
 
 const fallbackCategories = ['Electronics','Fashion','Home & Living','Beauty','Food & Agriculture','Other'];
 
 export default function Home() {
+  const {language}=usePreferences();
   const [products,setProducts]=useState([]);
   const [search,setSearch]=useState('');
   const [category,setCategory]=useState('');
@@ -57,7 +60,7 @@ export default function Home() {
   return <main>
     <section id="catalogue" className="section marketplace-section"><header className="marketplace-intro"><div><span className="eyebrow">GLOBAL MARKET HUB</span><h1>Find products. Connect directly.</h1><p>Browse independent sellers and send a request when you find what you need.</p></div><Link className="outline small" to="/seller/register">Become a seller</Link><label className="search marketplace-search"><Search/><input aria-label="Search products" placeholder="Search products..." value={search} onChange={e=>setSearch(e.target.value)}/></label></header>
       <div className="section-heading"><div><span className="eyebrow">THE MARKETPLACE</span><h2>Browse products</h2></div><span className="product-count">{products.length} listings</span></div>
-      <div className="category-filter"><span className="category-filter-label">Category</span><div className="category-tabs" role="group" aria-label="Search by category"><button type="button" className={!category?'active':''} aria-pressed={!category} onClick={()=>setCategory('')}>All</button>{categories.map(item=><button key={item} type="button" className={category===item?'active':''} aria-pressed={category===item} onClick={()=>setCategory(item)}>{item}</button>)}</div></div>
+      <div className="category-filter"><span className="category-filter-label">Category</span><div className="category-tabs" role="group" aria-label="Search by category"><button type="button" className={!category?'active':''} aria-pressed={!category} onClick={()=>setCategory('')}>All</button>{categories.map(item=><button key={item} type="button" className={category===item?'active':''} aria-pressed={category===item} onClick={()=>setCategory(item)}>{categoryLabel(item,language)}</button>)}</div></div>
       {isDemoMode&&<p className="notice" role="status">Preview mode: sample listings are shown. Connect Supabase to use live marketplace data.</p>}
       {error&&<p className="notice" role="alert">{error}. Check the Supabase connection and public read policies.</p>}
       <div className="grid">{visibleProducts.map(product=><ProductCard key={product.id} product={product}/>)}</div>

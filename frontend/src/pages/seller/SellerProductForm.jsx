@@ -4,6 +4,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Camera, ImagePlus, Plus, Trash2, Upload } from 'lucide-react';
 import { api, supabase } from '../../services/api';
 import SellerTabs from '../../components/layout/SellerTabs';
+import { usePreferences } from '../../context/PreferencesContext';
+import { categoryLabel } from '../../services/categoryLabels';
 
 const blank={name:'',category:'Other',description:'',price:'',quantity:'0',currency:'XAF',image_url:'',images:[]};
 const IMAGE_TARGET_BYTES=1.8*1024*1024;
@@ -37,6 +39,7 @@ async function compressImage(file){
 }
 
 export default function SellerProductForm({session}){
+  const {language}=usePreferences();
   const {id}=useParams();
   const editing=Boolean(id);
   const navigate=useNavigate();
@@ -109,7 +112,7 @@ export default function SellerProductForm({session}){
     <form className="seller-editor-form" onSubmit={submit}>
       <section className="panel editor-section"><div className="editor-section-heading"><span className="editor-step">01</span><div><h3>Product information</h3><p>Name, category, and a useful description.</p></div></div>
         <label>Product name<input required minLength="2" maxLength="140" placeholder="e.g. Handwoven market basket" value={form.name} onChange={event=>setForm({...form,name:event.target.value})}/></label>
-        <label>Category<select value={form.category} onChange={event=>setForm({...form,category:event.target.value})}>{[...new Set([...categories,form.category].filter(Boolean))].map(category=><option key={category}>{category}</option>)}</select></label>
+        <label>Category<select value={form.category} onChange={event=>setForm({...form,category:event.target.value})}>{[...new Set([...categories,form.category].filter(Boolean))].map(category=><option key={category} value={category}>{categoryLabel(category,language)}</option>)}</select></label>
         <label>Description<textarea maxLength="3000" rows="5" placeholder="Describe the product, materials, or features buyers should know." value={form.description||''} onChange={event=>setForm({...form,description:event.target.value})}/></label>
       </section>
       <section className="panel editor-section"><div className="editor-section-heading"><span className="editor-step">02</span><div><h3>Price and inventory</h3><p>Set the price and available stock.</p></div></div>

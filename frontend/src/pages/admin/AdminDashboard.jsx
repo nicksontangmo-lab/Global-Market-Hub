@@ -4,6 +4,7 @@ import { ArrowUpRight, MessageCircle, Package, UserPlus } from 'lucide-react';
 import { api } from '../../services/api';
 import AdminTabs from '../../components/layout/AdminTabs';
 import { usePreferences } from '../../context/PreferencesContext';
+import { categoryLabel } from '../../services/categoryLabels';
 
 const pageNames = {
   '/': ['Home', 'Accueil'],
@@ -110,7 +111,7 @@ export default function AdminDashboard({ profile }) {
             {products.slice(0, 4).map(product => <article className="admin-product-card" key={product.id}>
               <div className="admin-product-image">{(product.image_url || product.images?.[0]) ? <img src={product.image_url || product.images[0]} alt=""/> : <Package size={25}/>}</div>
               <div className="admin-product-card-body"><div className="admin-product-card-title"><h3>{product.name}</h3><span className={`pill status-${product.status}`}>{product.status}</span></div>
-                <p>{product.category || 'Uncategorized'} · {product.seller?.full_name || 'Seller'}</p><strong>{Number(product.price || 0).toLocaleString()} {product.currency || 'XAF'}</strong>
+                <p>{categoryLabel(product.category || 'Uncategorized',language)} · {product.seller?.full_name || 'Seller'}</p><strong>{Number(product.price || 0).toLocaleString()} {product.currency || 'XAF'}</strong>
               </div>
             </article>)}
             {!products.length && <p className="muted admin-product-empty">No product listings are available yet.</p>}

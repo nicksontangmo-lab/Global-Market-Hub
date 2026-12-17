@@ -4,8 +4,11 @@ import { Link } from 'react-router-dom';
 import { Package, PlusCircle, Trash2 } from 'lucide-react';
 import { api } from '../../services/api';
 import SellerTabs from '../../components/layout/SellerTabs';
+import { usePreferences } from '../../context/PreferencesContext';
+import { categoryLabel } from '../../services/categoryLabels';
 
 export default function SellerProducts({profile}){
+  const {language}=usePreferences();
   const [items,setItems]=useState([]);
   const [message,setMessage]=useState('');
   const [deletingProduct,setDeletingProduct]=useState(null);
@@ -26,7 +29,7 @@ export default function SellerProducts({profile}){
     {message&&<p className="notice" role="status">{message}</p>}
     <div className="panel seller-product-list"><div className="seller-list-heading"><div><span className="eyebrow">CATALOGUE</span><h3>Product listings</h3></div><span className="pill">{items.length} item{items.length===1?'':'s'}</span></div>
       {items.map(product=><div className="list-row seller-product-row" key={product.id}>
-        <div className="seller-product-summary">{(product.image_url||product.images?.[0])?<img className="seller-product-thumb" src={product.image_url||product.images[0]} alt=""/>:<div className="seller-product-thumb seller-product-thumb-empty"><Package size={20}/></div>}<div><b>{product.name}</b><small>{product.category} · {Number(product.price).toLocaleString()} {product.currency} · Stock {product.quantity}</small></div></div>
+        <div className="seller-product-summary">{(product.image_url||product.images?.[0])?<img className="seller-product-thumb" src={product.image_url||product.images[0]} alt=""/>:<div className="seller-product-thumb seller-product-thumb-empty"><Package size={20}/></div>}<div><b>{product.name}</b><small>{categoryLabel(product.category,language)} · {Number(product.price).toLocaleString()} {product.currency} · Stock {product.quantity}</small></div></div>
         <div className="row-actions"><span className="pill">{product.status}</span><Link className="outline small" to={`/seller/products/${product.id}/edit`}>Edit</Link><button type="button" className="outline small danger" onClick={()=>setDeletingProduct(product)}>Delete</button></div>
       </div>)}
       {!items.length&&!message&&<div className="seller-empty-list"><span><Package size={23}/></span><b>No product listings yet</b><p className="muted">Add your first product to start building your catalogue.</p><Link className="button small" to="/seller/products/new">Add your first product</Link></div>}
