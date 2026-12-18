@@ -44,6 +44,7 @@ export const supabase = createClient(
 );
 
 export const app = express();
+app.disable('x-powered-by');
 // Trust the single hosting-platform proxy hop for rate limiting without
 // trusting arbitrary client-supplied X-Forwarded-For headers.
 app.set('trust proxy', isProduction ? 1 : false);
@@ -147,7 +148,7 @@ api.post('/enquiries', publicWriteLimiter, async (req, res) => {
     product_id: z.string().uuid().optional().nullable(),
     buyer_name: z.string().trim().min(2).max(100),
     buyer_phone: z.string().trim().regex(/^\+[1-9]\d{6,14}$/, 'Choose a country code and enter a valid phone number.'),
-    quantity: z.coerce.number().int().positive().default(1),
+    quantity: z.coerce.number().int().positive().max(2147483647).default(1),
     message: z.string().trim().min(5).max(2000)
   });
   const parsed = schema.safeParse(req.body);
@@ -179,14 +180,15 @@ api.post('/order-requests', publicWriteLimiter, optionalAuth, async (req, res) =
   const productIds = parsed.data.items.map(item => item.product_id);
   const { data: products, error: productError } = await supabase
     .from('products')
-    .select('id,name,seller_id,status,is_available,quantity')
-    .in('id', productIds);
+    .select('id,name,seller_id,status,is_available,quantity,seller:profiles!inner(seller_status)')
+    .in('id', productIds)
+    .eq('seller.seller_status', 'active');
   if (productError) return fail(res, productError);
 
   const productsById = new Map((products || []).map(product => [product.id, product]));
   for (const item of parsed.data.items) {
     const product = productsById.get(item.product_id);
-    if (!product || product.status !== 'active' || !product.is_available) {
+    if (!product || product.status !== 'active' || !product.is_available || product.seller?.seller_status !== 'active') {
       return res.status(422).json({ error: 'One or more products are no longer available.' });
     }
     if (item.quantity > product.quantity) {
@@ -282,9 +284,9 @@ api.post('/seller/products', auth, roles('seller'), async (req, res) => {
     name: z.string().trim().min(2).max(140),
     category: z.string().trim().min(2).max(80),
     description: z.string().trim().max(3000).optional().default(''),
-    price: z.coerce.number().positive(),
-    currency: z.string().length(3).default('XAF'),
-    quantity: z.coerce.number().int().nonnegative().default(0),
+    price: z.coerce.number().finite().positive().max(999999999999.99),
+    currency: z.string().regex(/^[A-Z]{3}$/).default('XAF'),
+    quantity: z.coerce.number().int().nonnegative().max(2147483647).default(0),
     image_url: z.string().url().optional().nullable(),
     images: z.array(z.string().url()).max(10).default([])
   });
@@ -301,9 +303,9 @@ api.patch('/seller/products/:id', auth, roles('seller'), async (req, res) => {
     name: z.string().trim().min(2).max(140),
     category: z.string().trim().min(2).max(80),
     description: z.string().trim().max(3000),
-    price: z.coerce.number().finite().positive(),
+    price: z.coerce.number().finite().positive().max(999999999999.99),
     currency: z.string().regex(/^[A-Z]{3}$/),
-    quantity: z.coerce.number().int().nonnegative(),
+    quantity: z.coerce.number().int().nonnegative().max(2147483647),
     image_url: z.string().url().nullable(),
     images: z.array(z.string().url()).max(10),
     is_available: z.boolean()
@@ -332,10 +334,12 @@ api.get('/seller/dashboard', auth, roles('seller'), async (req, res) => {
     supabase.from('commissions').select('amount,status', { count: 'exact' }).eq('seller_id', req.user.id),
     supabase.from('products').select('id').eq('seller_id', req.user.id)
   ]);
+  for (const result of [products, sales, commissions, enquiries]) if (result.error) return fail(res, result.error);
   const productIds = (enquiries.data || []).map(product => product.id);
   const enquiryCount = productIds.length
     ? await supabase.from('enquiries').select('id', { count: 'exact', head: true }).in('product_id', productIds)
     : { count: 0 };
+  if (enquiryCount.error) return fail(res, enquiryCount.error);
   res.json({
     productCount: products.count || 0,
     salesCount: sales.count || 0,
@@ -418,6 +422,9 @@ api.get('/admin/overview', auth, roles('admin', 'sub_admin'), permission('report
     supabase.from('site_page_daily').select('page,visit_count').order('visit_date', { ascending: false }),
     supabase.from('enquiries').select('id,buyer_name,buyer_phone,quantity,message,status,created_at,product:products(name)').order('created_at', { ascending: false }).limit(8)
   ]);
+  for (const result of [sellers, products, commissions, enquiries, sales, visits, pages, recentOrders]) {
+    if (result.error) return fail(res, result.error);
+  }
   const today = new Date().toISOString().slice(0, 10);
   const monthStart = `${today.slice(0, 7)}-01`;
   const visitRows = visits.data || [];
@@ -492,15 +499,17 @@ api.get('/admin/products', auth, roles('admin', 'sub_admin'), permission('produc
 api.patch('/admin/products/:id/status', auth, roles('admin', 'sub_admin'), permission('products'), async (req, res) => {
   if (!['draft', 'pending', 'active', 'hidden', 'removed'].includes(req.body.status)) return res.status(422).json({ error: 'Invalid product status' });
   if (req.body.status === 'active') {
-    const { data: product } = await supabase.from('products').select('seller_id').eq('id', req.params.id).single();
-    if (product) {
-      const { data: seller } = await supabase.from('profiles').select('seller_status').eq('id', product.seller_id).single();
-      if (seller?.seller_status !== 'active') return res.status(422).json({ error: 'Approve the seller before publishing this product' });
-      const currentTime = new Date().toISOString();
-      const { data: agreements } = await supabase.from('commission_agreements').select('id').eq('seller_id', product.seller_id)
-        .lte('effective_from', currentTime).or(`effective_to.is.null,effective_to.gt.${currentTime}`).limit(1);
-      if (!agreements?.length) return res.status(422).json({ error: 'Create a commission agreement before publishing this seller’s product' });
-    }
+    const { data: product, error: productError } = await supabase.from('products').select('seller_id').eq('id', req.params.id).maybeSingle();
+    if (productError) return fail(res, productError);
+    if (!product) return res.status(404).json({ error: 'Product not found' });
+    const { data: seller, error: sellerError } = await supabase.from('profiles').select('seller_status').eq('id', product.seller_id).maybeSingle();
+    if (sellerError) return fail(res, sellerError);
+    if (seller?.seller_status !== 'active') return res.status(422).json({ error: 'Approve the seller before publishing this product' });
+    const currentTime = new Date().toISOString();
+    const { data: agreements, error: agreementError } = await supabase.from('commission_agreements').select('id').eq('seller_id', product.seller_id)
+      .lte('effective_from', currentTime).or(`effective_to.is.null,effective_to.gt.${currentTime}`).limit(1);
+    if (agreementError) return fail(res, agreementError);
+    if (!agreements?.length) return res.status(422).json({ error: 'Create a commission agreement before publishing this seller’s product' });
   }
   const { data, error } = await supabase.from('products').update({ status: req.body.status }).eq('id', req.params.id).select().single();
   if (error) return fail(res, error);
@@ -526,7 +535,7 @@ api.post('/admin/agreements', auth, roles('admin', 'sub_admin'), permission('com
   const schema = z.object({
     seller_id: z.string().uuid(),
     commission_type: z.enum(['fixed', 'percentage']),
-    rate: z.coerce.number().nonnegative()
+    rate: z.coerce.number().finite().nonnegative().max(9999999999.9999)
   }).refine(value => value.commission_type !== 'percentage' || value.rate <= 100, { message: 'Percentage commission cannot exceed 100' });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) return res.status(422).json({ error: parsed.error.issues[0].message });
@@ -537,13 +546,13 @@ api.post('/admin/agreements', auth, roles('admin', 'sub_admin'), permission('com
 });
 
 api.post('/admin/sales', auth, roles('admin', 'sub_admin'), permission('sales'), async (req, res) => {
-  const itemSchema = z.object({ product_id: z.string().uuid(), quantity: z.coerce.number().int().positive() });
+  const itemSchema = z.object({ product_id: z.string().uuid(), quantity: z.coerce.number().int().positive().max(2147483647) });
   const schema = z.object({
     seller_id: z.string().uuid(),
     enquiry_id: z.string().uuid().optional().nullable(),
     buyer_name: z.string().trim().max(100).optional(),
     buyer_email: z.string().trim().email().optional(),
-    currency: z.string().length(3).default('XAF'),
+    currency: z.string().regex(/^[A-Z]{3}$/).default('XAF'),
     items: z.array(itemSchema).min(1)
   });
   const parsed = schema.safeParse(req.body);
@@ -568,8 +577,8 @@ api.post('/admin/sales', auth, roles('admin', 'sub_admin'), permission('sales'),
 
 api.get('/admin/sales/options', auth, roles('admin', 'sub_admin'), permission('sales'), async (_req, res) => {
   const [sellers, products] = await Promise.all([
-    supabase.from('profiles').select('id,full_name,email,seller_status,seller:sellers(business_name)').eq('role', 'seller'),
-    supabase.from('products').select('id,seller_id,name,price,currency,quantity').eq('status', 'active').order('name')
+    supabase.from('profiles').select('id,full_name,email,seller_status,seller:sellers(business_name)').eq('role', 'seller').eq('seller_status', 'active'),
+    supabase.from('products').select('id,seller_id,name,price,currency,quantity').eq('status', 'active').eq('is_available', true).gt('quantity', 0).order('name')
   ]);
   if (sellers.error) return fail(res, sellers.error);
   if (products.error) return fail(res, products.error);
@@ -589,7 +598,7 @@ api.get('/admin/commissions', auth, roles('admin', 'sub_admin'), permission('com
 });
 
 api.patch('/admin/commissions/:id/paid', auth, roles('admin', 'sub_admin'), permission('commissions'), async (req, res) => {
-  const schema = z.object({ amount: z.coerce.number().positive().optional(), method: z.string().max(80).optional(), reference: z.string().max(120).optional(), notes: z.string().max(1000).optional() });
+  const schema = z.object({ amount: z.coerce.number().finite().positive().max(999999999999.99).optional(), method: z.string().max(80).optional(), reference: z.string().max(120).optional(), notes: z.string().max(1000).optional() });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) return res.status(422).json({ error: parsed.error.issues[0].message });
   const { data: commission, error: getError } = await supabase.from('commissions').select('*').eq('id', req.params.id).eq('status', 'unpaid').single();
@@ -616,7 +625,7 @@ api.get('/admin/categories', auth, roles('admin', 'sub_admin'), permission('prod
 });
 
 api.post('/admin/categories', auth, roles('admin', 'sub_admin'), permission('products'), async (req, res) => {
-  const schema = z.object({ name: z.string().trim().min(2).max(80), slug: z.string().trim().regex(/^[a-z0-9-]+$/), is_active: z.boolean().default(true), sort_order: z.coerce.number().int().min(0).default(0) });
+  const schema = z.object({ name: z.string().trim().min(2).max(80), slug: z.string().trim().regex(/^[a-z0-9-]+$/), is_active: z.boolean().default(true), sort_order: z.coerce.number().int().min(0).max(2147483647).default(0) });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) return res.status(422).json({ error: parsed.error.issues[0].message });
   const { data, error } = await supabase.from('categories').insert(parsed.data).select().single();
@@ -630,7 +639,7 @@ api.patch('/admin/categories/:id', auth, roles('admin', 'sub_admin'), permission
   if (!Object.keys(allowed).length) return res.status(422).json({ error: 'No editable fields supplied' });
   if (Object.hasOwn(allowed, 'sort_order')) {
     const parsedPosition = z.coerce.number().int().min(0).safeParse(allowed.sort_order);
-    if (!parsedPosition.success) return res.status(422).json({ error: 'Position must be a whole number starting at zero.' });
+    if (!parsedPosition.success || parsedPosition.data > 2147483647) return res.status(422).json({ error: 'Position must be a whole number starting at zero.' });
     allowed.sort_order = parsedPosition.data;
   }
   const { data, error } = await supabase.from('categories').update(allowed).eq('id', req.params.id).select().single();
@@ -708,6 +717,7 @@ api.get('/admin/reports', auth, roles('admin', 'sub_admin'), permission('reports
     supabase.from('commissions').select('amount,currency,status,due_at,paid_at'),
     supabase.from('enquiries').select('status,created_at')
   ]);
+  for (const result of [sales, commissions, enquiries]) if (result.error) return fail(res, result.error);
   res.json({
     sales: sales.data || [],
     commissions: commissions.data || [],
@@ -729,6 +739,8 @@ api.patch('/notifications/:id/read', auth, async (req, res) => {
 
 app.use('/api', api);
 app.use((error, _req, res, _next) => {
+  if (error?.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid JSON request body' });
+  if (error?.type === 'entity.too.large') return res.status(413).json({ error: 'Request body is too large' });
   console.error(error);
   fail(res, { message: 'Unexpected server error' }, 500);
 });

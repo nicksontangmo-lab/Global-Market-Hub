@@ -5,7 +5,11 @@ export function createAuthMiddleware(supabase) {
       if (!token) return res.status(401).json({ error: 'Authentication required' });
       const { data: { user }, error } = await supabase.auth.getUser(token);
       if (error || !user) return res.status(401).json({ error: 'Invalid or expired session' });
-      const { data: profile, error: profileError } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
+      const { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .select('id,role,seller_status,permissions')
+        .eq('id', user.id)
+        .maybeSingle();
       if (profileError || !profile) return res.status(403).json({ error: 'Profile not found' });
       req.user = user;
       req.profile = profile;

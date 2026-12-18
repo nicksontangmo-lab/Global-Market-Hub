@@ -1,6 +1,6 @@
 # Database
 
-For a new project, run migrations `001` through `014` in filename order in the Supabase SQL Editor. Existing projects should apply any migrations they have not yet run.
+For a new project, run migrations `001` through `017` in filename order in the Supabase SQL Editor. Existing projects should apply any migrations they have not yet run. Several later migrations also repair earlier catalogue setup where needed.
 
 The migration creates profiles, sellers, categories, products, enquiries, sales, sale items,
 commission agreements, commissions, commission payments, permissions, notifications,
@@ -10,8 +10,10 @@ Migration `008_optional_order_email.sql` makes email optional on buyer enquiries
 Migration `009_anonymous_visit_analytics.sql` stores daily aggregate site visits and page groups without visitor identifiers or personal analytics data. Apply it in Supabase before using the admin traffic panel.
 Migration `013_repair_catalogue_columns_and_seed_categories.sql` safely ensures catalogue ordering and product availability columns exist, creates their indexes, and seeds the six starter categories without overwriting existing categories. It is safe to apply to production even if migrations `010` and `011` were already applied.
 Migration `014_public_catalogue_select_grants.sql` grants only `SELECT` on categories and products to publishable-key roles. Existing row-level security policies continue to limit public visibility; clients receive no write privileges from this migration.
+Migration `015_current_privacy_policy_version.sql` aligns the signup trigger with the policy version currently sent by the frontend (`2026-12-17`). Apply it after migration 012 so it preserves hardened signup-role handling.
+Migration `016_require_available_products_for_sales.sql` updates the sale transaction so it refuses inactive sellers and products that are hidden, unavailable, or out of stock.
+Migration `017_minimize_public_data_api_access.sql` revokes direct publishable-key access to private tables and views; it keeps only frontend profile and catalogue reads. API writes continue through the server-side Supabase secret key.
 
-Storage:
-1. Create a public or controlled `product-images` bucket.
-2. Restrict uploads to authenticated active sellers.
-3. Store public image URLs in product `image_url`/`images` fields.
+Storage: migration `002_storage_and_views.sql` creates the public `product-images` bucket, sets a 5 MB image limit and MIME allowlist, and migration `004_tighten_client_privileges.sql` restricts uploads, updates and deletes to authenticated active sellers storing files under their own user ID folder. Store public image URLs in product `image_url`/`images` fields.
+
+After applying all migrations, confirm that signup creates a matching `profiles` row (and a `sellers` row for seller signup), that active products and categories can be read with the publishable key, and that authenticated app requests to the API work. The API requires its own server-side `SUPABASE_URL` and `SUPABASE_SECRET_KEY`; frontend credentials alone do not configure it.
