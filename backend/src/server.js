@@ -630,27 +630,65 @@ api.get('/admin/categories', auth, roles('admin', 'sub_admin'), permission('prod
 });
 
 api.post('/admin/categories', auth, roles('admin', 'sub_admin'), permission('products'), async (req, res) => {
-  const schema = z.object({ name: z.string().trim().min(2).max(80), slug: z.string().trim().regex(/^[a-z0-9-]+$/), is_active: z.boolean().default(true), sort_order: z.coerce.number().int().min(0).max(2147483647).default(0) });
+  const schema = z.object({ name: z.string().trim().min(2).max(80), slug: z.string().trim().min(1).max(80).regex(/^[a-z0-9-]+$/), is_active: z.boolean().default(true), sort_order: z.coerce.number().int().min(0).max(2147483647).default(0) });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) return res.status(422).json({ error: parsed.error.issues[0].message });
   const { data, error } = await supabase.from('categories').insert(parsed.data).select().single();
+  if (error?.code === '23505') return res.status(409).json({ error: 'A category with that name or slug already exists.' });
   if (error) return fail(res, error);
   await activity(req.user.id, 'category_created', 'category', data.id);
   res.status(201).json(data);
 });
 
 api.patch('/admin/categories/:id', auth, roles('admin', 'sub_admin'), permission('products'), async (req, res) => {
-  const allowed = Object.fromEntries(Object.entries(req.body).filter(([key]) => ['name','slug','is_active','sort_order'].includes(key)));
-  if (!Object.keys(allowed).length) return res.status(422).json({ error: 'No editable fields supplied' });
-  if (Object.hasOwn(allowed, 'sort_order')) {
-    const parsedPosition = z.coerce.number().int().min(0).safeParse(allowed.sort_order);
-    if (!parsedPosition.success || parsedPosition.data > 2147483647) return res.status(422).json({ error: 'Position must be a whole number starting at zero.' });
-    allowed.sort_order = parsedPosition.data;
+  const schema = z.object({
+    name: z.string().trim().min(2).max(80).optional(),
+    slug: z.string().trim().min(1).max(80).regex(/^[a-z0-9-]+$/).optional(),
+    is_active: z.boolean().optional(),
+    sort_order: z.coerce.number().int().min(0).max(2147483647).optional()
+  }).strict();
+  const parsed = schema.safeParse(req.body);
+  if (!parsed.success) return res.status(422).json({ error: parsed.error.issues[0].message });
+  const allowed = parsed.data;
+  if (!Object.keys(allowed).length) return res.status(422).json({ error: 'No editable fields supplied.' });
+  if (Object.hasOwn(allowed, 'name')) {
+    const { data: current, error: currentError } = await supabase.from('categories').select('id,name').eq('id', req.params.id).maybeSingle();
+    if (currentError) return fail(res, currentError);
+    if (!current) return res.status(404).json({ error: 'Category not found.' });
+    if (current.name !== allowed.name) {
+      const { count, error: productError } = await supabase.from('products').select('id', { count: 'exact', head: true }).eq('category', current.name);
+      if (productError) return fail(res, productError);
+      if ((count || 0) > 0) return res.status(409).json({ error: 'This category is used by existing products. Reassign those products before renaming it.' });
+    }
+  }
+  if (allowed.is_active === false) {
+    const { count, error: activeError } = await supabase.from('categories').select('id', { count: 'exact', head: true }).eq('is_active', true).neq('id', req.params.id);
+    if (activeError) return fail(res, activeError);
+    if ((count || 0) === 0) return res.status(409).json({ error: 'Keep at least one active category. Activate another category before hiding this one.' });
   }
   const { data, error } = await supabase.from('categories').update(allowed).eq('id', req.params.id).select().single();
+  if (error?.code === '23505') return res.status(409).json({ error: 'A category with that name or slug already exists.' });
   if (error) return fail(res, error);
   await activity(req.user.id, 'category_updated', 'category', req.params.id);
   res.json(data);
+});
+
+api.delete('/admin/categories/:id', auth, roles('admin', 'sub_admin'), permission('products'), async (req, res) => {
+  const { data: category, error: categoryError } = await supabase.from('categories').select('id,name,is_active').eq('id', req.params.id).maybeSingle();
+  if (categoryError) return fail(res, categoryError);
+  if (!category) return res.status(404).json({ error: 'Category not found.' });
+  const { count: productCount, error: productError } = await supabase.from('products').select('id', { count: 'exact', head: true }).eq('category', category.name);
+  if (productError) return fail(res, productError);
+  if ((productCount || 0) > 0) return res.status(409).json({ error: `This category is used by ${productCount} product${productCount === 1 ? '' : 's'}. Reassign those products before deleting it.` });
+  if (category.is_active) {
+    const { count: remainingActiveCount, error: activeError } = await supabase.from('categories').select('id', { count: 'exact', head: true }).eq('is_active', true).neq('id', req.params.id);
+    if (activeError) return fail(res, activeError);
+    if ((remainingActiveCount || 0) === 0) return res.status(409).json({ error: 'Keep at least one active category. Activate another category before deleting this one.' });
+  }
+  const { error } = await supabase.from('categories').delete().eq('id', req.params.id);
+  if (error) return fail(res, error);
+  await activity(req.user.id, 'category_deleted', 'category', req.params.id, { name: category.name });
+  res.json({ deleted: true, id: req.params.id });
 });
 
 api.get('/admin/settings', auth, roles('admin'), async (_req, res) => {

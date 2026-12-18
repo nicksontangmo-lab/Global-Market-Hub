@@ -156,6 +156,18 @@ export async function api(path, options = {}) {
     try{sessionStorage.setItem(previewAdminCategoriesKey,JSON.stringify(categories));}catch{/* Keep preview categories in memory. */}
     return category;
   }
+  if(previewRole==='admin'&&previewCategoryMatch&&method==='DELETE'){
+    const categories=getPreviewAdminCategories();
+    const index=categories.findIndex(item=>item.id===previewCategoryMatch[1]);
+    if(index<0)throw new Error('Category not found.');
+    const usedBy=(getPreviewSellerProducts()||[]).filter(product=>product.category===categories[index].name).length;
+    if(usedBy)throw new Error(`This category is used by ${usedBy} product${usedBy===1?'':'s'}. Reassign those products before deleting it.`);
+    if(categories.length<=1&&categories[index].is_active)throw new Error('Keep at least one active category.');
+    categories.splice(index,1);
+    previewAdminCategoriesCache=categories;
+    try{sessionStorage.setItem(previewAdminCategoriesKey,JSON.stringify(categories));}catch{/* Keep preview categories in memory. */}
+    return {deleted:true,id:previewCategoryMatch[1]};
+  }
   if(previewRole==='seller'&&path.split('?')[0].startsWith('/seller/products'))return previewSellerProductRequest(path,options);
   if(previewRole==='seller'&&path.split('?')[0]==='/seller/profile'){
     if(method==='GET')return getPreviewSellerProfile();
