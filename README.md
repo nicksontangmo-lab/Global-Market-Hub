@@ -33,11 +33,13 @@ database/migrations/009_anonymous_visit_analytics.sql
 database/migrations/010_category_positioning.sql
 database/migrations/011_product_availability.sql
 database/migrations/012_security_hardening.sql
+database/migrations/013_repair_catalogue_columns_and_seed_categories.sql
+database/migrations/014_public_catalogue_select_grants.sql
 ```
 
 Migration 007 requires new accounts to accept the current Privacy and Confidentiality Policy and records its version and acceptance time.
 Migration 008 lets buyer enquiries and checkout order requests use a phone number without requiring a buyer email address.
-Migration 009 adds the site-visit statistics used by the admin dashboard. Migrations 010 and 011 add category ordering and product availability fields used by the live marketplace. Migration 012 closes signup-role escalation and direct Data API permission bypasses; run it before production.
+Migration 009 adds the site-visit statistics used by the admin dashboard. Migrations 010 and 011 add category ordering and product availability fields used by the live marketplace. Migration 012 closes signup-role escalation and direct Data API permission bypasses. Migration 013 repairs catalogue columns and seeds starter categories. Migration 014 grants read-only catalogue access to publishable-key roles while preserving row-level security. Apply all migrations before production.
 
 Migration 002 creates and configures the `product-images` Storage bucket and its upload policies.
 
@@ -51,7 +53,7 @@ npm run dev
 
 The frontend opens at http://localhost:5173. Without Supabase credentials, it shows a sample marketplace preview. Add the credentials below and apply all migrations to connect live data. For phone testing on the same Wi-Fi, the frontend defaults to the computer's hostname on API port 4000; start the API and allow local network access through the computer firewall.
 
-In this local development preview, **Sign in** opens the buyer sign-in page. If Supabase is not configured, sign-in is disabled and the page explains which environment variables to set; choose **Open local interface preview** to view buyer, seller, or admin screens without creating an account. Preview data is not saved, and this shortcut is disabled in production builds.
+Buyers can browse the marketplace without an account. **Seller sign in** opens the seller sign-in screen; seller and administrator accounts use their registered credentials. Without Supabase credentials, authentication and live data features remain unavailable.
 
 ## Start the full app
 
@@ -83,15 +85,21 @@ Frontend:
 - `VITE_SUPABASE_PUBLISHABLE_KEY` (the client also accepts the legacy `VITE_SUPABASE_ANON_KEY`)
 - `VITE_API_URL`
 
-If `VITE_API_URL` is empty, development uses the current hostname on port 4000 and production uses `https://global-market-hub-f8pa.onrender.com`. Set `VITE_API_URL` only when deploying to a different API URL (with or without `/api`).
+If `VITE_API_URL` is empty, local development uses the current hostname on port 4000 and production uses the same origin. For the two-project Vercel setup below, set it to the API project's public URL ending in `/api` before deploying the frontend.
 
 Backend:
 - `SUPABASE_URL`
-- `SUPABASE_SERVICE_ROLE_KEY`
+- `SUPABASE_SECRET_KEY`
 - `PORT`
 - `FRONTEND_ORIGIN`
 
-Get the publishable key from the Supabase project's API settings. Never expose `SUPABASE_SERVICE_ROLE_KEY` in frontend code or any `VITE_` environment variable; configure it only in the backend environment.
+Get the publishable key from the Supabase project's API settings. Keep `SUPABASE_SECRET_KEY` only in the Vercel API project's server-side environment; never expose it in frontend code or any `VITE_` variable.
+
+## Vercel deployment
+
+Deploy two Vercel projects from this repository. For the frontend project, set Root Directory to `frontend` and use the Vite preset. Add `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and `VITE_API_URL=https://<api-project-domain>/api`.
+
+For the API project, set Root Directory to `backend` and use the Express preset. Add `SUPABASE_URL`, the Supabase `SUPABASE_SECRET_KEY`, and `FRONTEND_ORIGIN` set to the frontend project's exact HTTPS origin. Vercel deploys the Express app as a Function. Apply database migrations `001` through `014` in Supabase before using the live marketplace.
 
 ## Tests
 

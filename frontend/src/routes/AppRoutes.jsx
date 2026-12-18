@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from '../components/common/ProtectedRoute';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 const Catalogue=lazy(()=>import('../pages/buyer/Catalogue'));
@@ -29,7 +29,7 @@ export default function AppRoutes({ session, profile }) {
     <Route path="/" element={<Catalogue/>}/>
     <Route path="/catalogue" element={<Catalogue/>}/>
     <Route path="/products/:id" element={<ProductDetails/>}/>
-    <Route path="/account" element={<Catalogue/>}/>
+    <Route path="/account" element={<Navigate to="/seller/login" replace/>}/>
     <Route path="/privacy" element={<PrivacyPolicy/>}/>
     <Route path="/faq" element={<FAQ/>}/>
     <Route path="/how-it-works" element={<HowItWorks/>}/>

@@ -8,12 +8,14 @@ export const isDemoMode = !supabaseUrl || !supabaseKey || supabaseUrl.includes('
 export { supabase };
 
 const defaultApiOrigin = typeof window === 'undefined'
-  ? 'http://localhost:4000'
+  ? ''
   : import.meta.env.PROD
-    ? 'https://global-market-hub-f8pa.onrender.com'
+    ? window.location.origin
     : `${window.location.protocol}//${window.location.hostname}:4000`;
 const configuredApi = (import.meta.env.VITE_API_URL || defaultApiOrigin).replace(/\/$/, '');
-export const API = configuredApi.endsWith('/api') ? configuredApi : `${configuredApi}/api`;
+export const API = configuredApi
+  ? configuredApi.endsWith('/api') ? configuredApi : `${configuredApi}/api`
+  : '/api';
 const previewProductsKey = 'gmh-preview-seller-products';
 const previewProfileKey = 'gmh-preview-seller-profile';
 const previewAdminSubAdminsKey = 'gmh-preview-admin-subadmins';

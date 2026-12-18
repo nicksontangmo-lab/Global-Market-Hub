@@ -31,12 +31,12 @@ export default function RoleAuth({role,register=false}){
         if(error)throw error;
         const {data:profile,error:profileError}=await supabase.from('profiles').select('role').eq('id',data.user.id).single();
         if(profileError)throw profileError;
-        const allowedLoginRoles=role==='admin'?['admin','sub_admin']:[role];
+        const allowedLoginRoles=role==='admin'?['admin','sub_admin']:['seller','admin','sub_admin'];
         if(!allowedLoginRoles.includes(profile.role)){
           await supabase.auth.signOut();
-          throw new Error(`This account is not authorized for ${role} sign-in.`);
+          throw new Error('This account is not authorized to use this sign-in.');
         }
-        navigate(role==='admin'?'/admin':'/seller');
+        navigate(['admin','sub_admin'].includes(profile.role)?'/admin':'/seller');
       }
     }catch(error){setMessage(error.message);}
     finally{setBusy(false);}

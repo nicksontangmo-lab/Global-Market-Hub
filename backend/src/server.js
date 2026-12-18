@@ -8,12 +8,12 @@ import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { createAuthMiddleware, createOptionalAuthMiddleware, roles, permission } from './middleware/auth.js';
 
-const required = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'];
-// Render sets RENDER=true at runtime; use it as a production signal even if
-// NODE_ENV is missing from a manually configured service.
-const isProduction = process.env.NODE_ENV === 'production' || process.env.RENDER === 'true';
+const supabaseSecretKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+const required = ['SUPABASE_URL'];
+const isProduction = process.env.NODE_ENV === 'production';
 if (isProduction) {
   const missing = required.filter(key => !process.env[key]);
+  if (!supabaseSecretKey) missing.push('SUPABASE_SECRET_KEY');
   if (missing.length) throw new Error(`Missing required production configuration: ${missing.join(', ')}`);
   if (!process.env.FRONTEND_ORIGIN?.trim()) throw new Error('FRONTEND_ORIGIN must be set to the trusted frontend origin(s) in production.');
   const invalidOrigin = process.env.FRONTEND_ORIGIN.split(',').some(value => {
@@ -29,22 +29,23 @@ if (isProduction) {
   } catch {
     throw new Error('SUPABASE_URL must be a valid HTTPS URL in production.');
   }
-  if (/YOUR_|missing-key|placeholder/i.test(process.env.SUPABASE_SERVICE_ROLE_KEY)) {
-    throw new Error('SUPABASE_SERVICE_ROLE_KEY is still a placeholder.');
+  if (/YOUR_|missing-key|placeholder/i.test(supabaseSecretKey)) {
+    throw new Error('SUPABASE_SECRET_KEY is still a placeholder.');
   }
 } else {
   for (const key of required) if (!process.env[key]) console.warn(`Missing ${key}; database operations will fail until configured.`);
+  if (!supabaseSecretKey) console.warn('Missing SUPABASE_SECRET_KEY; database operations will fail until configured.');
 }
 
 export const supabase = createClient(
   process.env.SUPABASE_URL || 'https://example.supabase.co',
-  process.env.SUPABASE_SERVICE_ROLE_KEY || 'missing-key',
+  supabaseSecretKey || 'missing-key',
   { auth: { persistSession: false, autoRefreshToken: false } }
 );
 
 export const app = express();
-// Render forwards one trusted proxy hop. Use req.ip from that hop for accurate
-// rate limiting without trusting arbitrary client-supplied X-Forwarded-For.
+// Trust the single hosting-platform proxy hop for rate limiting without
+// trusting arbitrary client-supplied X-Forwarded-For headers.
 app.set('trust proxy', isProduction ? 1 : false);
 app.use(helmet());
 const configuredOrigins = (process.env.FRONTEND_ORIGIN || '')
@@ -737,3 +738,5 @@ export function startServer(port = process.env.PORT || 4000) {
 }
 
 if (process.argv[1]?.endsWith('server.js')) startServer();
+
+export default app;

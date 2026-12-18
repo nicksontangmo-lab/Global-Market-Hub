@@ -8,7 +8,7 @@ export default function PrivacyPolicy() {
   return <main className="section policy-page">
     <span className="eyebrow">GLOBAL MARKET HUB</span>
     <h1>{fr ? 'Politique de confidentialite' : 'Privacy &amp; Confidentiality Policy'}</h1>
-    <p className="muted">Version 2026-12-09</p>
+    <p className="muted">Version 2026-12-17</p>
     <section className="panel">
       <h2>{fr ? 'Informations recueillies' : 'Information we collect'}</h2>
       <ul>
@@ -24,6 +24,8 @@ export default function PrivacyPolicy() {
         <li>{fr ? 'Transmettre une demande de produit ou commande au personnel et au vendeur concernes pour obtenir une reponse.' : 'To pass a product enquiry or order request to the marketplace staff and seller handling it so they can respond.'}</li>
         <li>{fr ? 'Traiter les donnees de connexion et de la marketplace au moyen des services configures, dont Supabase.' : 'To process authentication and marketplace data using services configured by the site operator, including Supabase.'}</li>
       </ul>
+      <h2>{fr ? 'Commissions sur les ventes' : 'Commissions on sales'}</h2>
+      <p>{fr ? 'Global Market Hub perçoit une commission sur chaque vente réalisée par l’intermédiaire de la marketplace. La commission est calculée selon le pourcentage indiqué dans l’accord actif du vendeur et sur le montant total enregistré de la vente. Nous utilisons les informations relatives à la vente et au compte vendeur pour calculer et enregistrer ces commissions.' : 'Global Market Hub earns a commission on every sale completed through the marketplace. The commission is calculated using the percentage in the seller’s active agreement and is based on the recorded sale total. We use sale and seller account information to calculate and record these commissions.'}</p>
       <h2>{fr ? 'Vos choix' : 'Your choices'}</h2>
       <ul>
         <li>{fr ? 'Vous pouvez choisir de ne pas creer de compte.' : 'You can choose not to create an account.'}</li>
@@ -32,6 +34,6 @@ export default function PrivacyPolicy() {
       </ul>
       <p>{fr ? 'Cette politique concerne les informations envoyees via Global Market Hub. Le responsable du site doit fournir ses coordonnees a jour et tout avis supplementaire requis.' : 'This policy covers information submitted through Global Market Hub. The site operator should provide current contact details and any additional notices required where the service operates.'}</p>
     </section>
-    <Link className="outline" to="/account">{fr ? 'Retour a la creation du compte' : 'Return to account creation'}</Link>
+    <Link className="outline" to="/catalogue">{fr ? 'Retour au marché' : 'Return to marketplace'}</Link>
   </main>;
 }
