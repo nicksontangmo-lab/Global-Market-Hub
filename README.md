@@ -35,11 +35,12 @@ database/migrations/011_product_availability.sql
 database/migrations/012_security_hardening.sql
 database/migrations/013_repair_catalogue_columns_and_seed_categories.sql
 database/migrations/014_public_catalogue_select_grants.sql
+database/migrations/015_current_privacy_policy_version.sql
 ```
 
 Migration 007 requires new accounts to accept the current Privacy and Confidentiality Policy and records its version and acceptance time.
 Migration 008 lets buyer enquiries and checkout order requests use a phone number without requiring a buyer email address.
-Migration 009 adds the site-visit statistics used by the admin dashboard. Migrations 010 and 011 add category ordering and product availability fields used by the live marketplace. Migration 012 closes signup-role escalation and direct Data API permission bypasses. Migration 013 repairs catalogue columns and seeds starter categories. Migration 014 grants read-only catalogue access to publishable-key roles while preserving row-level security. Apply all migrations before production.
+Migration 009 adds the site-visit statistics used by the admin dashboard. Migrations 010 and 011 add category ordering and product availability fields used by the live marketplace. Migration 012 closes signup-role escalation and direct Data API permission bypasses. Migration 013 repairs catalogue columns and seeds starter categories. Migration 014 grants read-only catalogue access to publishable-key roles while preserving row-level security. Migration 015 aligns signup validation with the current privacy policy version. Apply all migrations before production.
 
 Migration 002 creates and configures the `product-images` Storage bucket and its upload policies.
 
