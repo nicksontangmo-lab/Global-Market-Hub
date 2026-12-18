@@ -38,7 +38,8 @@ async function compressImage(file){
   }finally{bitmap.close?.();}
 }
 
-export default function SellerProductForm({session}){
+export default function SellerProductForm({session,profile}){
+  const canManage=profile?.seller_status==='active';
   const {language}=usePreferences();
   const {id}=useParams();
   const editing=Boolean(id);
@@ -63,6 +64,7 @@ export default function SellerProductForm({session}){
   },[editing,id]);
 
   async function upload(event){
+    if(!canManage){setMessage('Your seller account is still under review. You cannot submit or change information until it is approved.');return;}
     const files=[...(event.target.files||[])];
     if(!files.length)return;
     if(files.some(file=>!file.type.startsWith('image/'))){
@@ -98,7 +100,7 @@ export default function SellerProductForm({session}){
   }
 
   async function submit(event){
-    event.preventDefault();setBusy(true);setMessage('');
+    event.preventDefault();if(!canManage)return;setBusy(true);setMessage('');
     try{
       const payload={...form,price:Number(form.price),quantity:Number(form.quantity),image_url:form.images[0]||null};
       const saved=await api(editing?`/seller/products/${id}`:'/seller/products',{method:editing?'PATCH':'POST',body:JSON.stringify(payload)});
@@ -108,8 +110,8 @@ export default function SellerProductForm({session}){
     finally{setBusy(false);}
   }
 
-  return <main className="section seller-editor-page"><div className="section-heading"><div><span className="eyebrow">SELLER CENTRE</span><h2>{editing?'Edit product':'Add a product'}</h2><p className="muted">Add clear details so buyers know what you offer.</p></div><Link className="outline" to="/seller/products">Back to products</Link></div><SellerTabs />{message&&<p className="notice" role="status">{message}</p>}
-    <form className="seller-editor-form" onSubmit={submit}>
+  return <main className="section seller-editor-page"><div className="section-heading"><div><span className="eyebrow">SELLER CENTRE</span><h2>{editing?'Edit product':'Add a product'}</h2><p className="muted">Add clear details so buyers know what you offer.</p></div><Link className="outline" to="/seller/products">Back to products</Link></div><SellerTabs profile={profile}/>{message&&<p className="notice" role="status">{message}</p>}
+    <form className="seller-editor-form" onSubmit={submit}><fieldset disabled={!canManage} className="seller-edit-fieldset">
       <section className="panel editor-section"><div className="editor-section-heading"><span className="editor-step">01</span><div><h3>Product information</h3><p>Name, category, and a useful description.</p></div></div>
         <label>Product name<input required minLength="2" maxLength="140" placeholder="e.g. Handwoven market basket" value={form.name} onChange={event=>setForm({...form,name:event.target.value})}/></label>
         <label>Category<select value={form.category} onChange={event=>setForm({...form,category:event.target.value})}>{[...new Set([...categories,form.category].filter(Boolean))].map(category=><option key={category} value={category}>{categoryLabel(category,language)}</option>)}</select></label>
@@ -128,6 +130,6 @@ export default function SellerProductForm({session}){
         <p className="muted photo-helper"><ImagePlus size={15}/> First photo is used as the listing cover. JPG, PNG, or WebP supported.</p>
       </section>
       <div className="editor-actions"><span className="muted">You can edit these details later.</span><button className="button" disabled={busy}>{busy?'Saving...':editing?'Save changes':'Submit product for review'}</button></div>
-    </form>
+    </fieldset></form>
   </main>;
 }

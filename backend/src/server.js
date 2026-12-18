@@ -299,6 +299,7 @@ api.post('/seller/products', auth, roles('seller'), async (req, res) => {
 });
 
 api.patch('/seller/products/:id', auth, roles('seller'), async (req, res) => {
+  if (req.profile.seller_status !== 'active') return res.status(403).json({ error: 'Your seller account must be approved before you can change information.' });
   const schema = z.object({
     name: z.string().trim().min(2).max(140),
     category: z.string().trim().min(2).max(80),
@@ -321,6 +322,7 @@ api.patch('/seller/products/:id', auth, roles('seller'), async (req, res) => {
 });
 
 api.delete('/seller/products/:id', auth, roles('seller'), async (req, res) => {
+  if (req.profile.seller_status !== 'active') return res.status(403).json({ error: 'Your seller account must be approved before you can change information.' });
   const { error } = await supabase.from('products').update({ status: 'removed' }).eq('id', req.params.id).eq('seller_id', req.user.id);
   if (error) return fail(res, error);
   await activity(req.user.id, 'product_removed', 'product', req.params.id);
@@ -350,6 +352,7 @@ api.get('/seller/dashboard', auth, roles('seller'), async (req, res) => {
 });
 
 api.patch('/seller/profile', auth, roles('seller'), async (req, res) => {
+  if (req.profile.seller_status !== 'active') return res.status(403).json({ error: 'Your seller account must be approved before you can change information.' });
   const schema = z.object({
     full_name: z.string().trim().min(2).max(100).optional(),
     phone: z.string().trim().max(40).optional(),
@@ -412,8 +415,9 @@ api.get('/seller/enquiries', auth, roles('seller'), async (req, res) => {
 });
 
 api.get('/admin/overview', auth, roles('admin', 'sub_admin'), permission('reports'), async (_req, res) => {
-  const [sellers, products, commissions, enquiries, sales, visits, pages, recentOrders] = await Promise.all([
+  const [sellers, pendingSellers, products, commissions, enquiries, sales, visits, pages, recentOrders] = await Promise.all([
     supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'seller'),
+    supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'seller').eq('seller_status', 'pending'),
     supabase.from('products').select('id', { count: 'exact', head: true }),
     supabase.from('commissions').select('id', { count: 'exact', head: true }).eq('status', 'unpaid'),
     supabase.from('enquiries').select('id', { count: 'exact', head: true }).eq('status', 'new'),
@@ -422,7 +426,7 @@ api.get('/admin/overview', auth, roles('admin', 'sub_admin'), permission('report
     supabase.from('site_page_daily').select('page,visit_count').order('visit_date', { ascending: false }),
     supabase.from('enquiries').select('id,buyer_name,buyer_phone,quantity,message,status,created_at,product:products(name)').order('created_at', { ascending: false }).limit(8)
   ]);
-  for (const result of [sellers, products, commissions, enquiries, sales, visits, pages, recentOrders]) {
+  for (const result of [sellers, pendingSellers, products, commissions, enquiries, sales, visits, pages, recentOrders]) {
     if (result.error) return fail(res, result.error);
   }
   const today = new Date().toISOString().slice(0, 10);
@@ -442,6 +446,7 @@ api.get('/admin/overview', auth, roles('admin', 'sub_admin'), permission('report
   const popularPages = [...pageCounts].map(([page, count]) => ({ page, visits: count })).sort((a, b) => b.visits - a.visits).slice(0, 5);
   res.json({
     sellerCount: sellers.count || 0,
+    pendingSellerCount: pendingSellers.count || 0,
     productCount: products.count || 0,
     unpaidCommissionCount: commissions.count || 0,
     newEnquiryCount: enquiries.count || 0,

@@ -1,6 +1,6 @@
 # Database
 
-For a new project, run migrations `001` through `017` in filename order in the Supabase SQL Editor. Existing projects should apply any migrations they have not yet run. Several later migrations also repair earlier catalogue setup where needed.
+For a new project, run migrations `001` through `018` in filename order in the Supabase SQL Editor. Existing projects should apply any migrations they have not yet run. Several later migrations also repair earlier catalogue setup where needed.
 
 The migration creates profiles, sellers, categories, products, enquiries, sales, sale items,
 commission agreements, commissions, commission payments, permissions, notifications,
@@ -13,6 +13,7 @@ Migration `014_public_catalogue_select_grants.sql` grants only `SELECT` on categ
 Migration `015_current_privacy_policy_version.sql` aligns the signup trigger with the policy version currently sent by the frontend (`2026-12-17`). Apply it after migration 012 so it preserves hardened signup-role handling.
 Migration `016_require_available_products_for_sales.sql` updates the sale transaction so it refuses inactive sellers and products that are hidden, unavailable, or out of stock.
 Migration `017_minimize_public_data_api_access.sql` revokes direct publishable-key access to private tables and views; it keeps only frontend profile and catalogue reads. API writes continue through the server-side Supabase secret key.
+Migration `018_seller_application_profile.sql` saves the applicant's name, international WhatsApp number, business name, description and location when seller signup creates their profile. It requires a valid country-coded WhatsApp number so admins can open a chat directly from the seller review page. Apply it before accepting seller applications.
 
 Storage: migration `002_storage_and_views.sql` creates the public `product-images` bucket, sets a 5 MB image limit and MIME allowlist, and migration `004_tighten_client_privileges.sql` restricts uploads, updates and deletes to authenticated active sellers storing files under their own user ID folder. Store public image URLs in product `image_url`/`images` fields.
 

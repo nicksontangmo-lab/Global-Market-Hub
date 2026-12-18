@@ -90,7 +90,7 @@ export default function App() {
   }
 
   const visibleProfile = profile?.role === 'admin' && adminPreview
-    ? { ...profile, role: 'sub_admin', permissions: adminPreview.permissions || [], full_name: adminPreview.full_name || adminPreview.email }
+    ? { ...profile, role: 'sub_admin', permissions: adminPreview.permissions || [], full_name: adminPreview.full_name || '' }
     : profile;
 
   function stopAdminPreview() {
@@ -100,13 +100,13 @@ export default function App() {
 
   return <CartProvider>
     {adminPreview && profile?.role === 'admin' && <div className="admin-preview-banner">
-      <span>{language === 'fr' ? `Aperçu du tableau de bord du sous-administrateur · ${adminPreview.email}` : `Sub-admin dashboard preview · ${adminPreview.email}`}</span>
+      <span>{language === 'fr' ? 'Aperçu du tableau de bord du sous-administrateur' : 'Sub-admin dashboard preview'}</span>
       <button type="button" onClick={stopAdminPreview}>{language === 'fr' ? 'Retour à l’administration principale' : 'Return to main admin'}</button>
     </div>}
     <Header session={session} profile={visibleProfile} onLogout={logout} />
     <AppRoutes session={session} profile={visibleProfile} />
     {session && <NotificationList />}
-    <Footer />
+    <Footer profile={visibleProfile} />
     <SplashIntro />
   </CartProvider>;
 }

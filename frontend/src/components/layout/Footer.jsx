@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import { usePreferences } from '../../context/PreferencesContext';
 
-export default function Footer() {
+export default function Footer({ profile }) {
   const { mode, language } = usePreferences();
   const fr = language === 'fr';
   return <footer className="site-footer">
@@ -26,7 +26,7 @@ export default function Footer() {
         <nav className="footer-column" aria-label={fr ? 'Liens marketplace' : 'Marketplace links'}>
           <h3>Marketplace</h3>
           <Link to="/catalogue">{fr ? 'Parcourir les produits' : 'Browse products'}</Link>
-          <Link to="/cart">{fr ? 'Votre panier' : 'Your cart'}</Link>
+          {!['admin','sub_admin'].includes(profile?.role)&&<Link to="/cart">{fr ? 'Votre panier' : 'Your cart'}</Link>}
         </nav>
 
         <nav className="footer-column" aria-label={fr ? 'Liens vendeurs' : 'Seller links'}>

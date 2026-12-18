@@ -4129,3 +4129,12 @@ html[data-mode="dark"] .admin-dashboard-card h3 { color: var(--ink); }
 html[data-mode="dark"] .admin-product-row { border-color: var(--line); }
 html[data-mode="dark"] .eyebrow { color: #82d9a8; }
 html[data-mode="dark"] .admin-tabs a { white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.3; }
+.seller-edit-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.seller-edit-fieldset:disabled { opacity: .78; }
+.seller-review-notice { margin: 12px 0 20px; }
+.seller-approval-callout { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin: 20px 0; }
+.seller-approval-callout h2 { margin: 4px 0; }
+.seller-approval-callout p { margin: 0; }
+.admin-seller-identity > div { display: grid; gap: 4px; min-width: 0; }
+.admin-seller-identity small { overflow-wrap: anywhere; }
+@media (max-width: 640px) { .seller-approval-callout { align-items: flex-start; flex-direction: column; } }

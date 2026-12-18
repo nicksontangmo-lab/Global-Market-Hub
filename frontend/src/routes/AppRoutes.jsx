@@ -38,14 +38,14 @@ export default function AppRoutes({ session, profile }) {
     <Route path="/seller/login" element={<RoleAuth role="seller"/>}/>
     <Route path="/seller/register" element={<RoleAuth role="seller" register/>}/>
     <Route path="/admin/login" element={<RoleAuth role="admin"/>}/>
-    <Route path="/seller" element={<ProtectedRoute session={session} profile={profile} allowedRoles={['seller']}><SellerDashboard/></ProtectedRoute>}/>
+    <Route path="/seller" element={<ProtectedRoute session={session} profile={profile} allowedRoles={['seller']}><SellerDashboard profile={profile}/></ProtectedRoute>}/>
     <Route path="/seller/products" element={<ProtectedRoute session={session} profile={profile} allowedRoles={['seller']}><SellerProducts session={session} profile={profile}/></ProtectedRoute>}/>
-    <Route path="/seller/products/new" element={<ProtectedRoute session={session} profile={profile} allowedRoles={['seller']}><SellerProductForm session={session}/></ProtectedRoute>}/>
-    <Route path="/seller/products/:id/edit" element={<ProtectedRoute session={session} profile={profile} allowedRoles={['seller']}><SellerProductForm session={session}/></ProtectedRoute>}/>
-    <Route path="/seller/sales" element={<ProtectedRoute session={session} profile={profile} allowedRoles={['seller']}><SellerSales/></ProtectedRoute>}/>
-    <Route path="/seller/commissions" element={<ProtectedRoute session={session} profile={profile} allowedRoles={['seller']}><SellerCommissions/></ProtectedRoute>}/>
+    <Route path="/seller/products/new" element={<ProtectedRoute session={session} profile={profile} allowedRoles={['seller']}><SellerProductForm session={session} profile={profile}/></ProtectedRoute>}/>
+    <Route path="/seller/products/:id/edit" element={<ProtectedRoute session={session} profile={profile} allowedRoles={['seller']}><SellerProductForm session={session} profile={profile}/></ProtectedRoute>}/>
+    <Route path="/seller/sales" element={<ProtectedRoute session={session} profile={profile} allowedRoles={['seller']}><SellerSales profile={profile}/></ProtectedRoute>}/>
+    <Route path="/seller/commissions" element={<ProtectedRoute session={session} profile={profile} allowedRoles={['seller']}><SellerCommissions profile={profile}/></ProtectedRoute>}/>
     <Route path="/seller/profile" element={<ProtectedRoute session={session} profile={profile} allowedRoles={['seller']}><SellerProfile profile={profile}/></ProtectedRoute>}/>
-    <Route path="/seller/enquiries" element={<ProtectedRoute session={session} profile={profile} allowedRoles={['seller']}><SellerEnquiries/></ProtectedRoute>}/>
+    <Route path="/seller/enquiries" element={<ProtectedRoute session={session} profile={profile} allowedRoles={['seller']}><SellerEnquiries profile={profile}/></ProtectedRoute>}/>
     <Route path="/admin" element={<ProtectedRoute session={session} profile={profile} allowedRoles={['admin','sub_admin']}><AdminDashboard profile={profile}/></ProtectedRoute>}/>
     <Route path="/admin/sellers" element={<ProtectedRoute session={session} profile={profile} allowedRoles={['admin','sub_admin']}><AdminSellers profile={profile}/></ProtectedRoute>}/>
     <Route path="/admin/enquiries" element={<ProtectedRoute session={session} profile={profile} allowedRoles={['admin','sub_admin']}><AdminEnquiries profile={profile}/></ProtectedRoute>}/>
