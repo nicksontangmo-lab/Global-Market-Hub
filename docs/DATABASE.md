@@ -9,4 +9,4 @@ Core relationships:
 - Commission to commission agreement and payment audit records
 - Profiles to role and granular sub-admin permissions
 
-Run the migration once in a new Supabase project. Existing projects should use a reviewed incremental migration rather than silently rerunning destructive SQL.
+Apply migrations `001` through `019` in order in a new Supabase project. Existing projects should apply only migrations they have not run; migration `019` updates new seller signup validation and does not rewrite existing account data.
