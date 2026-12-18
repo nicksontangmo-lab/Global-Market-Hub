@@ -1,21 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { api, isDemoMode, supabase } from './services/api';
+import { api, isApiConfigured, isSupabaseConfigured, supabase } from './services/api';
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
 import AppRoutes from './routes/AppRoutes';
 import NotificationList from './components/notifications/NotificationList';
 import SplashIntro from './components/common/SplashIntro';
 import { CartProvider } from './context/CartContext';
-import { usePreferences } from './context/PreferencesContext';
 
 export default function App() {
   const { pathname, hash } = useLocation();
   const navigate = useNavigate();
-  const { language } = usePreferences();
   const [session, setSession] = useState(undefined);
   const [profile, setProfile] = useState(undefined);
-  const [adminPreview, setAdminPreview] = useState(null);
   const trackedVisit = useRef(false);
 
   useEffect(() => {
@@ -25,7 +22,7 @@ export default function App() {
   useEffect(() => {
     if (trackedVisit.current) return;
     trackedVisit.current = true;
-    if (isDemoMode || pathname.startsWith('/admin')) return;
+    if (!isSupabaseConfigured || !isApiConfigured || pathname.startsWith('/admin')) return;
     const page = pathname.startsWith('/products/') ? '/products'
       : pathname.startsWith('/seller') ? '/seller'
       : ['/', '/catalogue', '/account', '/cart', '/enquiries'].includes(pathname) ? pathname : '/';
@@ -33,7 +30,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (isDemoMode) {
+    if (!isSupabaseConfigured) {
       setSession(null);
       return;
     }
@@ -61,15 +58,6 @@ export default function App() {
   }, [session]);
 
   useEffect(() => {
-    if (profile?.role !== 'admin') {
-      setAdminPreview(null);
-      return;
-    }
-    try { setAdminPreview(JSON.parse(sessionStorage.getItem('gmh-admin-subadmin-preview') || 'null')); }
-    catch { setAdminPreview(null); }
-  }, [profile, pathname]);
-
-  useEffect(() => {
     let robots = document.querySelector('meta[name="robots"]');
     const created = !robots;
     if (!robots) {
@@ -84,29 +72,14 @@ export default function App() {
   async function logout() {
     const { error } = await supabase.auth.signOut();
     if (error) throw error;
-    try { sessionStorage.removeItem('gmh-admin-subadmin-preview'); } catch { /* Nothing to clear. */ }
-    setAdminPreview(null);
     navigate('/account', { replace: true });
   }
 
-  const visibleProfile = profile?.role === 'admin' && adminPreview
-    ? { ...profile, role: 'sub_admin', permissions: adminPreview.permissions || [], full_name: adminPreview.full_name || '' }
-    : profile;
-
-  function stopAdminPreview() {
-    try { sessionStorage.removeItem('gmh-admin-subadmin-preview'); } catch { /* Nothing to clear. */ }
-    setAdminPreview(null);
-  }
-
   return <CartProvider>
-    {adminPreview && profile?.role === 'admin' && <div className="admin-preview-banner">
-      <span>{language === 'fr' ? 'Aperçu du tableau de bord du sous-administrateur' : 'Sub-admin dashboard preview'}</span>
-      <button type="button" onClick={stopAdminPreview}>{language === 'fr' ? 'Retour à l’administration principale' : 'Return to main admin'}</button>
-    </div>}
-    <Header session={session} profile={visibleProfile} onLogout={logout} />
-    <AppRoutes session={session} profile={visibleProfile} />
+    <Header session={session} profile={profile} onLogout={logout} />
+    <AppRoutes session={session} profile={profile} />
     {session && <NotificationList />}
-    <Footer profile={visibleProfile} />
+    <Footer profile={profile} />
     <SplashIntro />
   </CartProvider>;
 }

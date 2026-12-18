@@ -8,7 +8,9 @@ function readStoredItems() {
   try {
     const stored = localStorage.getItem(storageKey);
     const items = stored ? JSON.parse(stored) : [];
-    return Array.isArray(items) ? items : [];
+    return Array.isArray(items)
+      ? items.filter(item => typeof item?.id === 'string' && !/^(demo-|preview-|frontend-preview)/i.test(item.id))
+      : [];
   } catch (error) {
     console.warn('Could not restore the saved cart; starting with an empty cart.', error);
     return [];

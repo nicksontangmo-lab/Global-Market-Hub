@@ -37,9 +37,13 @@ if (isProduction) {
   if (!supabaseSecretKey) console.warn('Missing SUPABASE_SECRET_KEY; database operations will fail until configured.');
 }
 
+if (!process.env.SUPABASE_URL || !supabaseSecretKey) {
+  throw new Error('Configure SUPABASE_URL and SUPABASE_SECRET_KEY before starting the API.');
+}
+
 export const supabase = createClient(
-  process.env.SUPABASE_URL || 'https://example.supabase.co',
-  supabaseSecretKey || 'missing-key',
+  process.env.SUPABASE_URL,
+  supabaseSecretKey,
   { auth: { persistSession: false, autoRefreshToken: false } }
 );
 

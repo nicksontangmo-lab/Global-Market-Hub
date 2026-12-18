@@ -4,7 +4,7 @@ import { categoryLabel } from '../../services/categoryLabels';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Check, FolderKanban, Package, Plus, ShieldCheck, Trash2, UserPlus, ShieldAlert } from 'lucide-react';
-import { api, isDemoMode } from '../../services/api';
+import { api } from '../../services/api';
 import CommissionPaymentForm from './CommissionPaymentForm';
 import AdminTabs from '../../components/layout/AdminTabs';
 
@@ -33,7 +33,7 @@ export default function AdminWorkspace({profile}){
   const [categoryDeleteTarget,setCategoryDeleteTarget]=useState(null);
   const [categoryDeleteBusy,setCategoryDeleteBusy]=useState(false);
   const [slugManuallyEdited,setSlugManuallyEdited]=useState(false);
-  const [form,setForm]=useState({name:'',slug:'',sort_order:0,is_active:true,seller_id:'',commission_type:'percentage',rate:'',email:'',permissions:[],key:'site_name',value:'{"name":"Global Market Hub"}'});
+  const [form,setForm]=useState({name:'',slug:'',sort_order:0,is_active:true,seller_id:'',commission_type:'percentage',rate:'',email:'',permissions:[],key:'',value:''});
   const endpoints={
     products:'/admin/products',categories:'/admin/categories',sales:'/admin/sales',commissions:'/admin/commissions',
     agreements:'/admin/agreements','sub-admins':'/admin/sub-admins',reports:'/admin/reports',settings:'/admin/settings',activity:'/admin/activity'
@@ -51,14 +51,6 @@ export default function AdminWorkspace({profile}){
   async function updateSubAdmin(e){e.preventDefault();try{await api('/admin/sub-admins',{method:'POST',body:JSON.stringify({email:form.email.trim(),permissions:form.permissions})});await load();setForm(previous=>({...previous,email:'',permissions:[]}));setEditingSubAdmin(false);setMessage('Sub-administrator access has been saved.');}catch(e){setMessage(e.message);}}
   async function revokeSubAdmin(){if(!revokeTarget)return;setRevoking(true);try{await api(`/admin/sub-admins/${revokeTarget.id}`,{method:'DELETE'});setRows(current=>Array.isArray(current)?current.filter(row=>row.id!==revokeTarget.id):current);setRevokeTarget(null);setMessage('Sub-administrator access was revoked. This account can no longer open admin tools.');}catch(e){setMessage(e.message);}finally{setRevoking(false);}}
   function editSubAdmin(row){setForm(previous=>({...previous,email:row.email||'',permissions:row.permissions||[]}));setEditingSubAdmin(true);window.scrollTo({top:0,behavior:'smooth'});setMessage(`Editing access for ${row.email||row.full_name||'sub-administrator'}.`);}
-  function previewSubAdmin(row){
-    if(import.meta.env.DEV&&isDemoMode){
-      try{sessionStorage.setItem('gmh-frontend-preview-role','sub_admin');sessionStorage.setItem('gmh-frontend-preview-permissions',JSON.stringify(row.permissions||[]));}catch{/* The local preview can still be opened when browser storage is unavailable. */}
-    }else{
-      try{sessionStorage.setItem('gmh-admin-subadmin-preview',JSON.stringify({email:row.email,full_name:row.full_name,permissions:row.permissions||[]}));}catch{/* The dashboard preview can still be opened when browser storage is unavailable. */}
-    }
-    navigate('/admin');
-  }
   async function saveSetting(e){e.preventDefault();try{let value=JSON.parse(form.value);await api(`/admin/settings/${encodeURIComponent(form.key)}`,{method:'PUT',body:JSON.stringify(value)});await load();setMessage('Setting saved.');}catch(e){setMessage(e.message);}}
 
   function editSetting(row){setForm(previous=>({...previous,key:row.key,value:JSON.stringify(row.value,null,2)}));window.scrollTo({top:0,behavior:'smooth'});}
@@ -79,7 +71,7 @@ export default function AdminWorkspace({profile}){
     if(section==='commissions')return rows.map(c=><div className="list-row" key={c.id}><div><b>{Number(c.amount).toLocaleString()} {c.currency}</b><small>{c.seller?.full_name||c.seller_id} · Due {new Date(c.due_at).toLocaleString()}{c.status==='unpaid'&&new Date(c.due_at)<new Date()?' · OVERDUE':''}</small>{(c.payments||[]).map(payment=><small key={payment.id}>Paid {new Date(payment.confirmed_at).toLocaleString()} · {payment.method||'Method not recorded'} · {payment.reference||'No reference'}</small>)}</div>{c.status==='unpaid'?<CommissionPaymentForm commission={c} onPaid={load}/>:<span className="pill">{c.status}</span>}</div>);
     if(section==='sales')return rows.map(sale=><div className="list-row" key={sale.id}><div><b>{Number(sale.sale_amount).toLocaleString()} {sale.currency}</b><small>{sale.buyer_name||'Buyer'} · {new Date(sale.created_at).toLocaleString()}</small></div><span className="pill">{sale.status}</span></div>);
     if(section==='agreements')return rows.map(row=><div className="list-row" key={row.id}><div><b>{row.seller?.full_name||row.seller_id}</b><small>{row.commission_type} · {row.rate}</small></div></div>);
-    if(section==='sub-admins')return <div className="admin-subadmin-list">{(Array.isArray(rows)?rows:[]).map(row=><article className="admin-subadmin-card" key={row.id}><div className="admin-subadmin-card-heading"><span className="admin-subadmin-avatar">{(row.full_name||row.email||'S').slice(0,1).toUpperCase()}</span><div><b>{row.full_name||'Sub-administrator'}</b><small>{row.email}</small><small>{row.phone||'Phone not provided'} · {row.created_at?new Date(row.created_at).toLocaleDateString():'Account details'}</small></div><span className="pill">Active</span></div><div className="admin-permission-chips">{(Array.isArray(row.permissions)?row.permissions:[]).length?row.permissions.map(permission=><span className="admin-permission-chip" key={permission}>{permission}</span>):<span className="muted">No permissions assigned</span>}</div>{profile.role==='admin'&&<div className="admin-subadmin-actions"><button type="button" className="outline small" onClick={()=>previewSubAdmin(row)}>Open sub-admin dashboard</button><button type="button" className="outline small" onClick={()=>editSubAdmin(row)}>Change permissions</button><button type="button" className="outline small danger" onClick={()=>setRevokeTarget(row)}>Revoke access</button></div>}</article>)}</div>;
+    if(section==='sub-admins')return <div className="admin-subadmin-list">{(Array.isArray(rows)?rows:[]).map(row=><article className="admin-subadmin-card" key={row.id}><div className="admin-subadmin-card-heading"><span className="admin-subadmin-avatar">{(row.full_name||row.email||'S').slice(0,1).toUpperCase()}</span><div><b>{row.full_name||'Sub-administrator'}</b><small>{row.email}</small><small>{row.phone||'Phone not provided'} · {row.created_at?new Date(row.created_at).toLocaleDateString():'Account details'}</small></div><span className="pill">Active</span></div><div className="admin-permission-chips">{(Array.isArray(row.permissions)?row.permissions:[]).length?row.permissions.map(permission=><span className="admin-permission-chip" key={permission}>{permission}</span>):<span className="muted">No permissions assigned</span>}</div>{profile.role==='admin'&&<div className="admin-subadmin-actions"><button type="button" className="outline small" onClick={()=>editSubAdmin(row)}>Change permissions</button><button type="button" className="outline small danger" onClick={()=>setRevokeTarget(row)}>Revoke access</button></div>}</article>)}</div>;
     return rows.map((row,index)=><div className="list-row" key={row.id||index}><small>{JSON.stringify(row)}</small></div>);
   }
 

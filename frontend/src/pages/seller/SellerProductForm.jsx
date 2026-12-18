@@ -7,7 +7,7 @@ import SellerTabs from '../../components/layout/SellerTabs';
 import { usePreferences } from '../../context/PreferencesContext';
 import { categoryLabel } from '../../services/categoryLabels';
 
-const blank={name:'',category:'Other',description:'',price:'',quantity:'0',currency:'XAF',image_url:'',images:[]};
+const blank={name:'',category:'',description:'',price:'',quantity:'0',currency:'XAF',image_url:'',images:[]};
 const IMAGE_TARGET_BYTES=1.8*1024*1024;
 
 function canvasBlob(canvas,quality){
@@ -48,7 +48,7 @@ export default function SellerProductForm({session,profile}){
   const [message,setMessage]=useState('');
   const [busy,setBusy]=useState(false);
   const [photoOptionsOpen,setPhotoOptionsOpen]=useState(false);
-  const [categories,setCategories]=useState(['Electronics','Fashion','Home & Living','Beauty','Food & Agriculture','Other']);
+  const [categories,setCategories]=useState([]);
   const uploadInput=useRef(null);
   const cameraInput=useRef(null);
   useEffect(()=>{
@@ -78,10 +78,6 @@ export default function SellerProductForm({session,profile}){
       const urls=[];
       for(const file of files){
         const compressed=await compressImage(file);
-        if(session?.user?.id==='frontend-preview'){
-          urls.push(URL.createObjectURL(compressed));
-          continue;
-        }
         const path=`${session.user.id}/${Date.now()}-${crypto.randomUUID()}-${compressed.name.replace(/[^a-zA-Z0-9.-]/g,'-')}`;
         const {error}=await supabase.storage.from('product-images').upload(path,compressed,{contentType:compressed.type,upsert:false});
         if(error)throw error;

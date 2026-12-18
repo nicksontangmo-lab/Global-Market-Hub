@@ -56,7 +56,7 @@ From this project folder, run:
 npm run dev
 ```
 
-The frontend opens at http://localhost:5173. Without Supabase credentials, it shows a sample marketplace preview. Add the credentials below and apply all migrations to connect live data. For phone testing on the same Wi-Fi, the frontend defaults to the computer's hostname on API port 4000; start the API and allow local network access through the computer firewall.
+The frontend opens at http://localhost:5173. Without Supabase credentials, it shows an empty catalogue and explains that live marketplace data is unavailable. Configure Supabase and apply all migrations to use live data. For phone testing on the same Wi-Fi, the frontend defaults to the computer's hostname on API port 4000; start the API and allow local network access through the computer firewall.
 
 Buyers can browse the marketplace without an account. **Seller sign in** opens the seller sign-in screen; seller and administrator accounts use their registered credentials. Without Supabase credentials, authentication and live data features remain unavailable.
 

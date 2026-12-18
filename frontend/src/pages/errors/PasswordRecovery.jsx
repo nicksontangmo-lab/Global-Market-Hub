@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { supabase, isDemoMode } from '../../services/api';
+import { supabase, isSupabaseConfigured } from '../../services/api';
 import { usePreferences } from '../../context/PreferencesContext';
 
 const recoveryMarker = 'gmh-password-recovery-authorized';
@@ -16,7 +16,7 @@ export default function PasswordRecovery({ reset = false }) {
   const [message, setMessage] = useState('');
 
   useEffect(() => {
-    if (!reset || isDemoMode) return undefined;
+    if (!reset || !isSupabaseConfigured) return undefined;
     const onRecovery = (event, session) => {
       if (event === 'PASSWORD_RECOVERY' && session) {
         try { sessionStorage.setItem(recoveryMarker, 'true'); } catch { /* Keep this tab-only state in memory. */ }
@@ -39,7 +39,7 @@ export default function PasswordRecovery({ reset = false }) {
 
   async function requestReset(event) {
     event.preventDefault();
-    if (isDemoMode) { setMessage(fr ? 'La récupération du mot de passe nécessite une configuration Supabase.' : 'Password recovery requires Supabase to be configured.'); return; }
+    if (!isSupabaseConfigured) { setMessage(fr ? 'La récupération du mot de passe nécessite une configuration Supabase.' : 'Password recovery requires Supabase to be configured.'); return; }
     setBusy(true); setMessage('');
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/reset-password` });
@@ -52,7 +52,7 @@ export default function PasswordRecovery({ reset = false }) {
 
   async function updatePassword(event) {
     event.preventDefault(); setMessage('');
-    if (!authorized || isDemoMode) return;
+    if (!authorized || !isSupabaseConfigured) return;
     if (password !== confirmation) { setMessage(fr ? 'Les mots de passe ne correspondent pas.' : 'The passwords do not match.'); return; }
     if (password.length < 12) { setMessage(fr ? 'Utilisez au moins 12 caractères.' : 'Use at least 12 characters.'); return; }
     setBusy(true);
@@ -70,7 +70,7 @@ export default function PasswordRecovery({ reset = false }) {
   return <main className="auth-wrap account-auth-wrap"><form className="panel auth role-auth recovery-auth" onSubmit={reset ? updatePassword : requestReset}>
     <span className="eyebrow">{reset ? (fr ? 'NOUVEAU MOT DE PASSE' : 'NEW PASSWORD') : (fr ? 'RÉCUPÉRATION DU COMPTE' : 'ACCOUNT RECOVERY')}</span>
     <h2>{reset ? (fr ? 'Choisir un nouveau mot de passe' : 'Choose a new password') : (fr ? 'Mot de passe oublié ?' : 'Forgot your password?')}</h2>
-    {!reset ? <><p className="muted">{fr ? 'Saisissez votre adresse e-mail. Si elle correspond à un compte, nous vous enverrons un lien sécurisé.' : 'Enter your email address. If it matches an account, we will send you a secure reset link.'}</p><label className="field-label">{fr ? 'Adresse e-mail' : 'Email address'}<input type="email" required autoComplete="email" maxLength="254" value={email} onChange={event => setEmail(event.target.value)} /></label></> : !authorized ? <p className="notice" role="status">{isDemoMode ? (fr ? 'Configurez Supabase pour utiliser la récupération de mot de passe.' : 'Configure Supabase to use password recovery.') : (fr ? 'Ouvrez le lien de récupération reçu par e-mail dans cet onglet. Vous pouvez demander un nouveau lien si celui-ci a expiré.' : 'Open the recovery link from your email in this tab. Request a new link if it has expired.')}</p> : <><label className="field-label">{fr ? 'Nouveau mot de passe' : 'New password'}<input type="password" required minLength="12" autoComplete="new-password" value={password} onChange={event => setPassword(event.target.value)} /></label><label className="field-label">{fr ? 'Confirmer le mot de passe' : 'Confirm password'}<input type="password" required minLength="12" autoComplete="new-password" value={confirmation} onChange={event => setConfirmation(event.target.value)} /></label><small className="muted">{fr ? '12 caractères minimum.' : 'Use at least 12 characters.'}</small></>}
+    {!reset ? <><p className="muted">{fr ? 'Saisissez votre adresse e-mail. Si elle correspond à un compte, nous vous enverrons un lien sécurisé.' : 'Enter your email address. If it matches an account, we will send you a secure reset link.'}</p><label className="field-label">{fr ? 'Adresse e-mail' : 'Email address'}<input type="email" required autoComplete="email" maxLength="254" value={email} onChange={event => setEmail(event.target.value)} /></label></> : !authorized ? <p className="notice" role="status">{!isSupabaseConfigured ? (fr ? 'Configurez Supabase pour utiliser la récupération de mot de passe.' : 'Configure Supabase to use password recovery.') : (fr ? 'Ouvrez le lien de récupération reçu par e-mail dans cet onglet. Vous pouvez demander un nouveau lien si celui-ci a expiré.' : 'Open the recovery link from your email in this tab. Request a new link if it has expired.')}</p> : <><label className="field-label">{fr ? 'Nouveau mot de passe' : 'New password'}<input type="password" required minLength="12" autoComplete="new-password" value={password} onChange={event => setPassword(event.target.value)} /></label><label className="field-label">{fr ? 'Confirmer le mot de passe' : 'Confirm password'}<input type="password" required minLength="12" autoComplete="new-password" value={confirmation} onChange={event => setConfirmation(event.target.value)} /></label><small className="muted">{fr ? '12 caractères minimum.' : 'Use at least 12 characters.'}</small></>}
     {message && <p className="notice" role="status">{message}</p>}
     {(!reset || authorized) && <button className="button full" disabled={busy}>{busy ? (fr ? 'Patientez…' : 'Please wait…') : reset ? (fr ? 'Mettre à jour le mot de passe' : 'Update password') : (fr ? 'Envoyer le lien' : 'Send reset link')}</button>}
     <Link className="auth-return" to="/account">{fr ? 'Retour à la connexion' : 'Back to sign in'}</Link>

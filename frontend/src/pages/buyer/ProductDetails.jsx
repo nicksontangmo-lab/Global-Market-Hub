@@ -2,8 +2,7 @@ import React from 'react';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { MessageCircle } from 'lucide-react';
-import { api, isDemoMode } from '../../services/api';
-import { demoProducts } from '../../services/demoProducts';
+import { api, isSupabaseConfigured } from '../../services/api';
 import ProductGallery from '../../components/products/ProductGallery';
 import { useCart } from '../../context/CartContext';
 import CameroonPhoneInput, { formatCameroonPhone } from '../../components/common/CameroonPhoneInput';
@@ -19,17 +18,15 @@ export default function ProductDetails() {
   const [cartMessage,setCartMessage]=useState('');
   const [buyer,setBuyer]=useState({buyer_name:'',buyer_phone:'',quantity:'1',message:''});
   useEffect(()=>{
-    if(isDemoMode){
-      const demoProduct=demoProducts.find(item=>item.id===id)||null;
-      setProduct(demoProduct);
-      if(!demoProduct)setMessage('Product not found.');
+    if(!isSupabaseConfigured){
+      setProduct(null);
+      setMessage('Product details are unavailable because Supabase is not configured.');
       return;
     }
     api(`/products/${id}`).then(setProduct).catch(e=>setMessage(e.message));
   },[id]);
   async function enquire(e){
     e.preventDefault();
-    if(isDemoMode){setMessage('This is a preview listing. Connect the marketplace to send an enquiry.');return;}
     try {
       await api('/enquiries',{method:'POST',body:JSON.stringify({...buyer,buyer_phone:formatCameroonPhone(buyer.buyer_phone),quantity:Number(buyer.quantity),product_id:product.id})});
       setMessage('Your enquiry was sent successfully.');

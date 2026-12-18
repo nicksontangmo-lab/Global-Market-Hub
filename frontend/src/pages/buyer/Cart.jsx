@@ -2,7 +2,7 @@ import React from 'react';
 import { Minus, Plus, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, isDemoMode } from '../../services/api';
+import { api, isApiConfigured } from '../../services/api';
 import { useCart } from '../../context/CartContext';
 import CameroonPhoneInput, { formatCameroonPhone } from '../../components/common/CameroonPhoneInput';
 import { usePreferences } from '../../context/PreferencesContext';
@@ -19,7 +19,7 @@ export default function Cart({ session }) {
   const [quantityDrafts, setQuantityDrafts] = useState({});
 
   useEffect(() => {
-    if (isDemoMode || !items.length) return;
+    if (!isApiConfigured || !items.length) return;
     let current = true;
     Promise.all(items.map(async item => {
       try {
