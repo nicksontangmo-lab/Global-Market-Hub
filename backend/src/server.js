@@ -98,7 +98,10 @@ const optionalAuth = createOptionalAuthMiddleware(supabase);
 
 async function activity(actorId, action, entityType, entityId, metadata = {}) {
   const { error } = await supabase.from('activity_logs').insert({ actor_id: actorId, action, entity_type: entityType, entity_id: String(entityId), metadata });
-  if (error) throw error;
+  // Audit logging is a secondary write. A failure here must not turn a
+  // successfully committed sale, payment, or order into an apparent failure
+  // that callers may retry and duplicate.
+  if (error) console.error(`Could not record activity (${action})`, error.message);
 }
 
 api.get('/health', (_req, res) => res.json({ status: 'ok', service: 'global-market-hub-api' }));
@@ -630,7 +633,13 @@ api.patch('/admin/commissions/:id/paid', auth, roles('admin', 'sub_admin'), perm
 api.get('/admin/categories', auth, roles('admin', 'sub_admin'), permission('products'), async (_req, res) => {
   const { data, error } = await supabase.from('categories').select('*').order('sort_order').order('name');
   if (error) return fail(res, error);
-  res.json(data);
+  const counted = await Promise.all((data || []).map(async category => {
+    const { count, error: countError } = await supabase.from('products').select('id', { count: 'exact', head: true }).eq('category', category.name);
+    return { category, count, error: countError };
+  }));
+  const countError = counted.find(result => result.error)?.error;
+  if (countError) return fail(res, countError);
+  res.json(counted.map(({ category, count }) => ({ ...category, product_count: count || 0 })));
 });
 
 api.post('/admin/categories', auth, roles('admin', 'sub_admin'), permission('products'), async (req, res) => {
@@ -655,22 +664,28 @@ api.patch('/admin/categories/:id', auth, roles('admin', 'sub_admin'), permission
   if (!parsed.success) return res.status(422).json({ error: parsed.error.issues[0].message });
   const allowed = parsed.data;
   if (!Object.keys(allowed).length) return res.status(422).json({ error: 'No editable fields supplied.' });
-  if (Object.hasOwn(allowed, 'name')) {
-    const { data: current, error: currentError } = await supabase.from('categories').select('id,name').eq('id', req.params.id).maybeSingle();
-    if (currentError) return fail(res, currentError);
-    if (!current) return res.status(404).json({ error: 'Category not found.' });
-    if (current.name !== allowed.name) {
-      const { count, error: productError } = await supabase.from('products').select('id', { count: 'exact', head: true }).eq('category', current.name);
-      if (productError) return fail(res, productError);
-      if ((count || 0) > 0) return res.status(409).json({ error: 'This category is used by existing products. Reassign those products before renaming it.' });
-    }
-  }
+  const { data: current, error: currentError } = await supabase.from('categories').select('id,name,slug').eq('id', req.params.id).maybeSingle();
+  if (currentError) return fail(res, currentError);
+  if (!current) return res.status(404).json({ error: 'Category not found.' });
   if (allowed.is_active === false) {
     const { count, error: activeError } = await supabase.from('categories').select('id', { count: 'exact', head: true }).eq('is_active', true).neq('id', req.params.id);
     if (activeError) return fail(res, activeError);
     if ((count || 0) === 0) return res.status(409).json({ error: 'Keep at least one active category. Activate another category before hiding this one.' });
   }
-  const { data, error } = await supabase.from('categories').update(allowed).eq('id', req.params.id).select().single();
+  let remaining = allowed;
+  if (Object.hasOwn(allowed, 'name') || Object.hasOwn(allowed, 'slug')) {
+    const { error: renameError } = await supabase.rpc('rename_marketplace_category', {
+      p_category_id: req.params.id,
+      p_name: allowed.name ?? current.name,
+      p_slug: allowed.slug ?? current.slug
+    });
+    if (renameError?.code === '23505') return res.status(409).json({ error: 'A category with that name or slug already exists.' });
+    if (renameError) return fail(res, renameError);
+    remaining = Object.fromEntries(Object.entries(allowed).filter(([key]) => key !== 'name' && key !== 'slug'));
+  }
+  const { data, error } = Object.keys(remaining).length
+    ? await supabase.from('categories').update(remaining).eq('id', req.params.id).select().single()
+    : await supabase.from('categories').select('*').eq('id', req.params.id).single();
   if (error?.code === '23505') return res.status(409).json({ error: 'A category with that name or slug already exists.' });
   if (error) return fail(res, error);
   await activity(req.user.id, 'category_updated', 'category', req.params.id);

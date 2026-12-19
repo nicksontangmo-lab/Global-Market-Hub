@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gmh-shell-v3';
+const CACHE_NAME = 'gmh-shell-v4';
 const APP_SHELL = ['/','/manifest.webmanifest','/icon.svg','/logo.svg'];
 const MAX_CACHED_ASSETS = 40;
 
