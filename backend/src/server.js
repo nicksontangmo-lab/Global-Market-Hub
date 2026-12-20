@@ -123,9 +123,13 @@ api.get('/health', async (_req, res) => {
   const databaseProject = new URL(process.env.SUPABASE_URL).hostname.split('.')[0];
   try {
     const { error } = await supabase.from('profiles').select('id', { head: true, count: 'exact' }).limit(1);
-    if (error) return res.status(503).json({ status: 'error', service: 'global-market-hub-api', database: 'unavailable', databaseProject });
+    if (error) {
+      console.error('[health] Supabase database probe failed', error.code || 'no_code', error.message || 'unknown error');
+      return res.status(503).json({ status: 'error', service: 'global-market-hub-api', database: 'unavailable', databaseProject });
+    }
     return res.json({ status: 'ok', service: 'global-market-hub-api', database: 'ok', databaseProject });
-  } catch {
+  } catch (error) {
+    console.error('[health] Supabase database probe threw', error?.message || 'unknown error');
     return res.status(503).json({ status: 'error', service: 'global-market-hub-api', database: 'unavailable', databaseProject });
   }
 });
