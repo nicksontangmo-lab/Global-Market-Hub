@@ -7,7 +7,7 @@ export function createAuthMiddleware(supabase) {
       if (error || !user) return res.status(401).json({ error: 'Invalid or expired session' });
       const { data: profile, error: profileError } = await supabase
         .from('profiles')
-        .select('id,role,seller_status,permissions')
+        .select('id,full_name,email,role,seller_status,permissions')
         .eq('id', user.id)
         .maybeSingle();
       if (profileError || !profile) return res.status(403).json({ error: 'Profile not found' });

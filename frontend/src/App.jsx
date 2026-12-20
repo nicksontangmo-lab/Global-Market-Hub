@@ -29,6 +29,7 @@ export default function App() {
     api('/analytics/visit', { method: 'POST', body: JSON.stringify({ page }) }).catch(() => {});
   }, []);
 
+  
   useEffect(() => {
     if (!isSupabaseConfigured) {
       setSession(null);
@@ -45,16 +46,23 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    let current = true;
     if (session) {
       setProfile(undefined);
       supabase.from('profiles').select('*').eq('id', session.user.id).maybeSingle()
         .then(({ data, error }) => {
+          if (!current) return;
           if (error) {
             console.error('Could not load signed-in profile', error);
             setProfile(null);
           } else setProfile(data);
+        }).catch(error => {
+          if (!current) return;
+          console.error('Could not load signed-in profile', error);
+          setProfile(null);
         });
     } else setProfile(null);
+    return () => { current = false; };
   }, [session]);
 
   useEffect(() => {

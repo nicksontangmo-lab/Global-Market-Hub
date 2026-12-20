@@ -1,6 +1,6 @@
 # Database
 
-For a new project, run migrations `001` through `018` in filename order in the Supabase SQL Editor. Existing projects should apply any migrations they have not yet run. Several later migrations also repair earlier catalogue setup where needed.
+For a new project, run migrations `001` through `021` in filename order in the Supabase SQL Editor. Existing projects should apply any migrations they have not yet run. Several later migrations also repair earlier catalogue setup where needed.
 
 The migration creates profiles, sellers, categories, products, enquiries, sales, sale items,
 commission agreements, commissions, commission payments, permissions, notifications,
@@ -14,7 +14,8 @@ Migration `015_current_privacy_policy_version.sql` aligns the signup trigger wit
 Migration `016_require_available_products_for_sales.sql` updates the sale transaction so it refuses inactive sellers and products that are hidden, unavailable, or out of stock.
 Migration `017_minimize_public_data_api_access.sql` revokes direct publishable-key access to private tables and views; it keeps only frontend profile and catalogue reads. API writes continue through the server-side Supabase secret key.
 Migration `018_seller_application_profile.sql` saves the applicant's name, international WhatsApp number, business name, description and location when seller signup creates their profile. It requires a valid country-coded WhatsApp number so admins can open a chat directly from the seller review page. Apply it before accepting seller applications.
+Migration `021_public_catalogue_eligibility.sql` limits direct product reads to listings that are active, available and owned by an approved seller. It aligns the database row-level security rules with the filters enforced by the API.
 
 Storage: migration `002_storage_and_views.sql` creates the public `product-images` bucket, sets a 5 MB image limit and MIME allowlist, and migration `004_tighten_client_privileges.sql` restricts uploads, updates and deletes to authenticated active sellers storing files under their own user ID folder. Store public image URLs in product `image_url`/`images` fields.
 
-After applying all migrations, confirm that signup creates a matching `profiles` row (and a `sellers` row for seller signup), that active products and categories can be read with the publishable key, and that authenticated app requests to the API work. The API requires its own server-side `SUPABASE_URL` and `SUPABASE_SECRET_KEY`; frontend credentials alone do not configure it.
+Apply migrations `001` through `021` in order. After applying all migrations, confirm that signup creates a matching `profiles` row (and a `sellers` row for seller signup), that eligible products and categories can be read with the publishable key, and that authenticated app requests to the API work. The API requires its own server-side `SUPABASE_URL` and `SUPABASE_SECRET_KEY`; frontend credentials alone do not configure it.

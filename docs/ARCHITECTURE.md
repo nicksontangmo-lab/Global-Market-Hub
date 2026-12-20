@@ -1,7 +1,7 @@
 # Architecture
 
 - React/Vite frontend under `frontend/`
-- Role-specific frontend screens grouped in `frontend/admin/`, `frontend/buyer/`, and `frontend/seller/`
+- Role-specific frontend screens grouped under `frontend/src/pages/admin/`, `frontend/src/pages/buyer/`, and `frontend/src/pages/seller/`
 - Express API under `backend/`
 - Supabase PostgreSQL and RLS under `database/`
 - Role protection middleware under `backend/src/middleware/`
