@@ -41,24 +41,11 @@ if (!process.env.SUPABASE_URL || !supabaseSecretKey) {
   throw new Error('Configure SUPABASE_URL and SUPABASE_SECRET_KEY before starting the API.');
 }
 
-const supabaseFetch = (input, init = {}) => {
-  const headers = new Headers(init.headers);
-  // Supabase's new sb_secret keys are API keys, not JWTs. Keep them in the
-  // apikey header and avoid sending them as Bearer tokens, while preserving
-  // real user JWTs supplied by authenticated requests.
-  if (supabaseSecretKey.startsWith('sb_secret_')
-    && headers.get('Authorization') === `Bearer ${supabaseSecretKey}`) {
-    headers.delete('Authorization');
-  }
-  return fetch(input, { ...init, headers });
-};
-
 export const supabase = createClient(
   process.env.SUPABASE_URL,
   supabaseSecretKey,
   {
     auth: { persistSession: false, autoRefreshToken: false },
-    global: { fetch: supabaseFetch }
   }
 );
 
@@ -124,7 +111,11 @@ api.get('/health', async (_req, res) => {
   try {
     const restUrl = new URL('/rest/v1/profiles?select=id&limit=0', process.env.SUPABASE_URL);
     const restResponse = await fetch(restUrl, {
-      headers: { apikey: supabaseSecretKey, Accept: 'application/json' },
+      headers: {
+        apikey: supabaseSecretKey,
+        Authorization: `Bearer ${supabaseSecretKey}`,
+        Accept: 'application/json'
+      },
       signal: AbortSignal.timeout(8_000)
     });
     if (!restResponse.ok) {
