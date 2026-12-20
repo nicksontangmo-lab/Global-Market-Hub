@@ -122,6 +122,25 @@ async function activity(actorId, action, entityType, entityId, metadata = {}) {
 api.get('/health', async (_req, res) => {
   const databaseProject = new URL(process.env.SUPABASE_URL).hostname.split('.')[0];
   try {
+    const restUrl = new URL('/rest/v1/profiles?select=id&limit=0', process.env.SUPABASE_URL);
+    const restResponse = await fetch(restUrl, {
+      headers: { apikey: supabaseSecretKey, Accept: 'application/json' },
+      signal: AbortSignal.timeout(8_000)
+    });
+    if (!restResponse.ok) {
+      const responseText = await restResponse.text();
+      let restError = {};
+      try { restError = JSON.parse(responseText); } catch { restError.message = responseText.slice(0, 120); }
+      const message = String(restError.message || restError.error || 'no response message')
+        .replace(/sb_(?:secret|publishable)_[A-Za-z0-9_-]+/gi, '[redacted]')
+        .replace(/Bearer\s+\S+/gi, 'Bearer [redacted]');
+      console.error('[health] Direct Supabase REST probe failed', JSON.stringify({
+        status: restResponse.status,
+        code: restError.code || null,
+        message
+      }));
+      return res.status(503).json({ status: 'error', service: 'global-market-hub-api', database: 'unavailable', databaseProject });
+    }
     const { error } = await supabase.from('profiles').select('id', { head: true, count: 'exact' }).limit(1);
     if (error) {
       const causeMessage = error?.cause?.message || '';
