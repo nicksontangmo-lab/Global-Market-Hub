@@ -124,7 +124,17 @@ api.get('/health', async (_req, res) => {
   try {
     const { error } = await supabase.from('profiles').select('id', { head: true, count: 'exact' }).limit(1);
     if (error) {
-      console.error('[health] Supabase database probe failed', error.code || 'no_code', error.message || 'unknown error');
+      const causeMessage = error?.cause?.message || '';
+      const message = [error?.message || '', causeMessage, String(error)].filter(Boolean).join(' | ')
+        .replace(/sb_(?:secret|publishable)_[A-Za-z0-9_-]+/gi, '[redacted]')
+        .replace(/Bearer\s+\S+/gi, 'Bearer [redacted]');
+      console.error('[health] Supabase database probe failed', JSON.stringify({
+        type: typeof error,
+        name: error?.name || error?.constructor?.name || 'unknown',
+        code: error?.code || null,
+        keys: Object.getOwnPropertyNames(Object(error)).join(','),
+        message: message || 'no error message'
+      }));
       return res.status(503).json({ status: 'error', service: 'global-market-hub-api', database: 'unavailable', databaseProject });
     }
     return res.json({ status: 'ok', service: 'global-market-hub-api', database: 'ok', databaseProject });
