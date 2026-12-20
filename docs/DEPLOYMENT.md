@@ -12,6 +12,8 @@
 
 The production database was audited: 14 application tables were present, row level security was enabled on all audited tables, database functions were present, and the `product-images` bucket existed. Migration 021's public catalogue eligibility policy was applied and verified. The Supabase migration ledger table was not present during the audit, so the database cannot establish a trustworthy applied-through migration number. Do not blindly replay all migrations against production. Compare the live schema with `database/migrations/001` through `021`, then apply only missing, safe migrations and establish migration tracking through the project's normal controlled process.
 
+The current live integration probe resolves both frontend and API to Supabase project `emignwrcksstszdxezyb`, but the API's service-key database query fails. A read-only request with the frontend publishable key reaches Supabase and is denied table access as expected for an unauthenticated public role. Recheck the Vercel API project's production `SUPABASE_SECRET_KEY` value and type against this same Supabase project; the admin API remains unavailable until the server credential can read the `profiles` table. Do not replace it with the frontend publishable key.
+
 Migrations 002 and 004 create the `product-images` bucket and restrict uploads to authenticated active sellers. Verify these policies after any database change.
 
 ## Required before full commercial launch
