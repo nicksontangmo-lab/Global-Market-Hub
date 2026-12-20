@@ -106,7 +106,7 @@ Get the publishable key from the Supabase project's API settings. Keep `SUPABASE
 
 Deploy two Vercel projects from this repository. For the frontend project, set Root Directory to `frontend` and use the Vite preset. Add `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and `VITE_API_URL=https://<api-project-domain>/api`.
 
-For the API project, set Root Directory to `backend` and use the Express preset. Add `SUPABASE_URL`, the Supabase `SUPABASE_SECRET_KEY`, and `FRONTEND_ORIGIN` set to the frontend project's exact HTTPS origin. Vercel deploys the Express app as a Function. Apply database migrations `001` through `020` in Supabase before using the live marketplace.
+For the API project, set Root Directory to `backend` and use the Express preset. Add `SUPABASE_URL`, the Supabase `SUPABASE_SECRET_KEY`, and `FRONTEND_ORIGIN` set to the frontend project's exact HTTPS origin. Vercel deploys the Express app as a Function. For the current live deployment, see [deployment and launch readiness](docs/DEPLOYMENT.md) for the audited database state and remaining operator checks. Never assume production migration history from filenames alone.
 
 ## Tests
 

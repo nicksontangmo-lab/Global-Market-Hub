@@ -1,6 +1,26 @@
-# Deployment
+# Deployment and launch readiness
 
-Deploy two Vercel projects from this repository. First apply Supabase migrations `001` through `021` in order. For the frontend, set Root Directory to `frontend`, choose the Vite preset, and set `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and `VITE_API_URL` to the API project's HTTPS URL ending in `/api`.
-For the Express API, set Root Directory to `backend` and choose the Express preset. Configure `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, and `FRONTEND_ORIGIN` in that project's server-side environment. Set `FRONTEND_ORIGIN` to the frontend project's exact HTTPS origin. Never use the Supabase secret key in a `VITE_` variable.
-Configure Supabase Auth Site URL, the email provider, and Redirect URLs for every deployed frontend, including the exact `/reset-password` callback path for local development, previews, and production. Password recovery redirects to `${window.location.origin}/reset-password`; a URL missing from the Supabase allowlist can send users to the wrong page. Verify reset email delivery and the full recovery flow with a real account. Verify signup/profile creation and that the public product query only returns available listings from approved sellers under migration 021's RLS policy.
-Configure CORS with the exact frontend origin. Migrations 002 and 004 create the `product-images` Storage bucket and restrict uploads to authenticated active sellers.
+## Current deployment
+
+- Frontend: `https://global-market-hub-iota.vercel.app` (Vercel project `global-market-hub`, root directory `frontend`)
+- API: `https://global-market-hub-api.vercel.app` (Vercel project `global-market-hub-api`, root directory `backend`)
+- The frontend production API URL is configured as `https://global-market-hub-api.vercel.app/api`.
+- The API's allowed frontend origin is configured as `https://global-market-hub-iota.vercel.app`.
+- Both projects were redeployed after these values were corrected. Confirm current deployments in Vercel before a future release.
+
+## Supabase setup
+
+The production database was audited: 14 application tables were present, row level security was enabled on all audited tables, database functions were present, and the `product-images` bucket existed. Migration 021's public catalogue eligibility policy was applied and verified. The Supabase migration ledger table was not present during the audit, so the database cannot establish a trustworthy applied-through migration number. Do not blindly replay all migrations against production. Compare the live schema with `database/migrations/001` through `021`, then apply only missing, safe migrations and establish migration tracking through the project's normal controlled process.
+
+Migrations 002 and 004 create the `product-images` bucket and restrict uploads to authenticated active sellers. Verify these policies after any database change.
+
+## Required before full commercial launch
+
+- In Supabase Auth, set the production Site URL to the frontend origin and allow the exact `${origin}/reset-password` callback. Configure a production email sender/provider and test delivery, recovery-link navigation, password update, and subsequent sign-in with an account you control. Also test signup and profile creation with separate buyer and seller accounts.
+- Confirm the initial administrator and role provisioning through an authorized operator; never promote an account from client-controlled signup data.
+- Publish the operator's legal business name, contact channel, applicable terms, privacy details, and any local disclosures. The current privacy notice says the operator should provide current contact details.
+- Decide whether checkout remains a manual seller-confirmed request or needs a supported online payment provider. The current site does not charge buyers, reserve stock, or produce a paid order.
+- If automated email or overdue reminders are required, configure a mail provider and a scheduled job with a protected credential; the current notifications are in-app only and there is no scheduled reminder service.
+- Verify backup/restore arrangements in the Supabase account and perform a restore drill before storing business-critical data.
+
+Never put the Supabase secret key in a `VITE_` variable. Keep `SUPABASE_SECRET_KEY` server-side and configure CORS with the exact frontend HTTPS origin.
