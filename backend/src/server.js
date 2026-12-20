@@ -119,7 +119,16 @@ async function activity(actorId, action, entityType, entityId, metadata = {}) {
   if (error) console.error(`Could not record activity (${action})`, error.message);
 }
 
-api.get('/health', (_req, res) => res.json({ status: 'ok', service: 'global-market-hub-api' }));
+api.get('/health', async (_req, res) => {
+  const databaseProject = new URL(process.env.SUPABASE_URL).hostname.split('.')[0];
+  try {
+    const { error } = await supabase.from('profiles').select('id', { head: true, count: 'exact' }).limit(1);
+    if (error) return res.status(503).json({ status: 'error', service: 'global-market-hub-api', database: 'unavailable', databaseProject });
+    return res.json({ status: 'ok', service: 'global-market-hub-api', database: 'ok', databaseProject });
+  } catch {
+    return res.status(503).json({ status: 'error', service: 'global-market-hub-api', database: 'unavailable', databaseProject });
+  }
+});
 
 const publicWriteLimiter = rateLimit({
   windowMs: 10 * 60_000,
