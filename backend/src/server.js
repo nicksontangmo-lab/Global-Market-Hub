@@ -125,7 +125,9 @@ api.get('/health', async (_req, res) => {
     const { error } = await supabase.from('profiles').select('id', { head: true, count: 'exact' }).limit(1);
     if (error) {
       const causeMessage = error?.cause?.message || '';
-      const message = [error?.message || '', causeMessage, String(error)].filter(Boolean).join(' | ')
+      const nestedMessage = error?.message?.message;
+      const message = [typeof error?.message === 'string' ? error.message : '',
+        typeof nestedMessage === 'string' ? nestedMessage : '', causeMessage].filter(Boolean).join(' | ')
         .replace(/sb_(?:secret|publishable)_[A-Za-z0-9_-]+/gi, '[redacted]')
         .replace(/Bearer\s+\S+/gi, 'Bearer [redacted]');
       console.error('[health] Supabase database probe failed', JSON.stringify({
@@ -133,6 +135,13 @@ api.get('/health', async (_req, res) => {
         name: error?.name || error?.constructor?.name || 'unknown',
         code: error?.code || null,
         keys: Object.getOwnPropertyNames(Object(error)).join(','),
+        messageType: typeof error?.message,
+        messageName: error?.message?.name || error?.message?.constructor?.name || 'unknown',
+        messageKeys: error?.message && typeof error.message === 'object' ? Object.getOwnPropertyNames(error.message).join(',') : '',
+        nestedMessageType: typeof nestedMessage,
+        nestedMessageName: nestedMessage?.name || nestedMessage?.constructor?.name || 'unknown',
+        nestedMessageKeys: nestedMessage && typeof nestedMessage === 'object' ? Object.getOwnPropertyNames(nestedMessage).join(',') : '',
+        status: error?.status || error?.statusCode || error?.message?.status || null,
         message: message || 'no error message'
       }));
       return res.status(503).json({ status: 'error', service: 'global-market-hub-api', database: 'unavailable', databaseProject });
