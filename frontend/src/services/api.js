@@ -42,6 +42,9 @@ export async function api(path, options = {}) {
       }
     });
   } catch {
+    if (import.meta.env.DEV && API === `${developmentApiOrigin}/api`) {
+      throw new Error(`The local marketplace API at ${API} is not running. Start it with npm run dev:api and configure backend/.env.`);
+    }
     throw new Error('Could not reach the marketplace API. Check the backend deployment, VITE_API_URL, and API CORS settings.');
   }
 
