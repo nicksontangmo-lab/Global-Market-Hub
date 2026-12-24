@@ -110,12 +110,18 @@ api.get('/health', async (_req, res) => {
   const databaseProject = new URL(process.env.SUPABASE_URL).hostname.split('.')[0];
   try {
     const restUrl = new URL('/rest/v1/profiles?select=id&limit=0', process.env.SUPABASE_URL);
+    const restHeaders = {
+      apikey: supabaseSecretKey,
+      Accept: 'application/json'
+    };
+    // Modern sb_secret keys are API keys, not JWTs. Sending one as a bearer
+    // token causes PostgREST to use the anonymous role instead of service_role.
+    // Legacy service_role keys are JWTs and still need the Authorization header.
+    if (supabaseSecretKey.startsWith('eyJ')) {
+      restHeaders.Authorization = `Bearer ${supabaseSecretKey}`;
+    }
     const restResponse = await fetch(restUrl, {
-      headers: {
-        apikey: supabaseSecretKey,
-        Authorization: `Bearer ${supabaseSecretKey}`,
-        Accept: 'application/json'
-      },
+      headers: restHeaders,
       signal: AbortSignal.timeout(8_000)
     });
     if (!restResponse.ok) {
@@ -788,7 +794,7 @@ api.get('/admin/agreements', auth, roles('admin', 'sub_admin'), permission('comm
 });
 
 api.get('/admin/sub-admins', auth, roles('admin'), async (_req, res) => {
-  const { data, error } = await supabase.from('profiles').select('*').eq('role', 'sub_admin').order('created_at', { ascending: false });
+  const { data, error } = await supabase.from('profiles').select('id,full_name,email,phone,permissions,created_at,sub_admin_label').eq('role', 'sub_admin').order('created_at', { ascending: false });
   if (error) return fail(res, error);
   res.json(data);
 });
@@ -803,7 +809,7 @@ api.delete('/admin/sub-admins/:id', auth, roles('admin'), async (req, res) => {
 
 api.post('/admin/sub-admins', auth, roles('admin'), async (req, res) => {
   const permissions = z.array(z.enum(['sellers', 'products', 'enquiries', 'sales', 'commissions', 'reports'])).optional();
-  const schema = z.object({ user_id: z.string().uuid().optional(), email: z.string().email().optional(), permissions })
+  const schema = z.object({ user_id: z.string().uuid().optional(), email: z.string().email().optional(), permissions, sub_admin_label: z.string().trim().max(80).optional().nullable() })
     .refine(value => value.user_id || value.email, { message: 'Provide a user ID or account email' });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) return res.status(422).json({ error: 'Provide a valid existing account email and permission list' });
@@ -814,13 +820,13 @@ api.post('/admin/sub-admins', auth, roles('admin'), async (req, res) => {
   if(!account)return res.status(404).json({error:'No registered account was found. Ask them to create an account first.'});
   if(account.role==='admin')return res.status(409).json({error:'The primary administrator account cannot be changed into a sub-administrator.'});
   const userId=account.id;
-  const { data, error } = await supabase.from('profiles').update({ role: 'sub_admin', permissions: parsed.data.permissions || [] }).eq('id', userId).select().single();
+  const { data, error } = await supabase.from('profiles').update({ role: 'sub_admin', permissions: parsed.data.permissions || [], sub_admin_label: parsed.data.sub_admin_label || null }).eq('id', userId).select('id,full_name,email,phone,permissions,created_at,sub_admin_label').single();
   if (error) return fail(res, error);
   await supabase.from('admin_permissions').delete().eq('user_id', userId);
   if (parsed.data.permissions?.length) {
     await supabase.from('admin_permissions').insert(parsed.data.permissions.map(permission => ({ user_id: userId, permission, granted_by: req.user.id })));
   }
-  await activity(req.user.id, 'sub_admin_updated', 'profile', userId, { permissions: parsed.data.permissions });
+  await activity(req.user.id, 'sub_admin_updated', 'profile', userId, { permissions: parsed.data.permissions, sub_admin_label: parsed.data.sub_admin_label || null });
   res.status(201).json(data);
 });
 

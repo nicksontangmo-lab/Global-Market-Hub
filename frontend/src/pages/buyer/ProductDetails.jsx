@@ -2,7 +2,7 @@ import React from 'react';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { MessageCircle } from 'lucide-react';
-import { api, isSupabaseConfigured } from '../../services/api';
+import { api, isSupabaseConfigured, supabase } from '../../services/api';
 import ProductGallery from '../../components/products/ProductGallery';
 import { useCart } from '../../context/CartContext';
 import CameroonPhoneInput, { formatCameroonPhone } from '../../components/common/CameroonPhoneInput';
@@ -23,7 +23,15 @@ export default function ProductDetails() {
       setMessage('Product details are unavailable because Supabase is not configured.');
       return;
     }
-    api(`/products/${id}`).then(setProduct).catch(e=>setMessage(e.message));
+    let current=true;
+    supabase.from('products').select('*').eq('id',id).eq('status','active').eq('is_available',true).maybeSingle()
+      .then(({data,error})=>{
+        if(!current)return;
+        if(error){setMessage(error.message);return;}
+        if(!data){setMessage('This product is unavailable or no longer listed.');return;}
+        setProduct(data);
+      }).catch(error=>{if(current)setMessage(error.message||'Could not load this product.');});
+    return()=>{current=false;};
   },[id]);
   async function enquire(e){
     e.preventDefault();

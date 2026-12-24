@@ -42,7 +42,7 @@ export default function RoleAuth({role,register=false}){
         }
         navigate(['admin','sub_admin'].includes(profile.role)?'/admin':'/seller');
       }
-    }catch(error){setMessage(error.message);}
+    }catch(error){const fetchFailed=error instanceof TypeError||/failed to fetch|networkerror|fetch failed/i.test(error.message||'');setMessage(fetchFailed?(language==='fr'?'Connexion au service impossible. Vérifiez votre connexion Internet et la configuration Supabase.':'Could not reach the sign-in service. Check your internet connection and Supabase configuration.'):error.message);}
     finally{setBusy(false);}
   }
 

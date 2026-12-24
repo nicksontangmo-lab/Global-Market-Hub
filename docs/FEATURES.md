@@ -21,7 +21,7 @@
 
 - Exercise signup, seller application and approval, enquiry/order request, password recovery and role-specific access with separate live accounts. The application code and deployment are present, but a successful live end-to-end account test has not been recorded.
 - Confirm Supabase Auth email delivery and the production `/reset-password` redirect allowlist with a mailbox controlled by the operator.
-- Review the production Supabase schema against migrations 001–021. The live audit found the application tables, RLS, functions and storage bucket, and migration 021's catalogue policy was applied and verified; the migration ledger was absent, so a complete applied-through history is unavailable.
+- Review the production Supabase schema against migrations 001–023 before launch. The prior live audit found the application tables, RLS, functions and storage bucket, and migration 021's catalogue policy was applied and verified; the migration ledger was absent, so a complete applied-through history is unavailable. Migrations 022 and 023 remain pending until the live schema is checked and they are applied through the controlled Supabase process.
 - Provide operator business/contact details and complete the privacy, terms and local disclosure content before inviting customers.
 - Choose and configure an online payment provider if buyers should pay on the site. The current flow requests seller confirmation and does not charge or reserve stock.
 - Configure outbound email and scheduled overdue reminders if required. Current notifications are in-app.

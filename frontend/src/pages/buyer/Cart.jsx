@@ -2,7 +2,7 @@ import React from 'react';
 import { Minus, Plus, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, isApiConfigured } from '../../services/api';
+import { api, supabase } from '../../services/api';
 import { useCart } from '../../context/CartContext';
 import CameroonPhoneInput, { formatCameroonPhone } from '../../components/common/CameroonPhoneInput';
 import { usePreferences } from '../../context/PreferencesContext';
@@ -19,23 +19,20 @@ export default function Cart({ session }) {
   const [quantityDrafts, setQuantityDrafts] = useState({});
 
   useEffect(() => {
-    if (!isApiConfigured || !items.length) return;
+    if (!items.length) return;
     let current = true;
-    Promise.all(items.map(async item => {
-      try {
-        const product = await api(`/products/${item.id}`);
-        return product?.status === 'active' ? null : item.id;
-      } catch (error) {
-        return error.status === 404 ? item.id : null;
-      }
-    })).then(unavailable => {
+    const productIds=items.map(item=>item.id);
+    supabase.from('products').select('id').in('id',productIds).eq('status','active').eq('is_available',true)
+      .then(({data,error:queryError})=>{
       if (!current) return;
-      const ids = unavailable.filter(Boolean);
+      if(queryError){setCartNotice(queryError.message||'Could not check product availability.');return;}
+      const available=new Set((data||[]).map(product=>product.id));
+      const ids=productIds.filter(id=>!available.has(id));
       if (ids.length) {
         ids.forEach(removeItem);
         setCartNotice(`${ids.length} unavailable ${ids.length === 1 ? 'product was' : 'products were'} removed from your cart because the listing is no longer available.`);
       }
-    });
+    }).catch(error=>{if(current)setCartNotice(error.message||'Could not check product availability.');});
     return () => { current = false; };
   }, [items, removeItem]);
 
@@ -165,6 +162,7 @@ export default function Cart({ session }) {
           {error && <p className="notice" role="alert">{error}</p>}
           <p className="muted">Submitting creates enquiries for the products in your cart. It does not charge you or reserve stock.</p>
           <button className="button full" disabled={busy}>{busy ? 'Submitting request...' : 'Submit order request'}</button>
+          {!session && <p className="cart-account-links">Already have an account? <Link to="/account">Sign in</Link><span aria-hidden="true"> · </span><Link to="/account?mode=register">Create a buyer account</Link></p>}
         </form>
       </div>
     </main>

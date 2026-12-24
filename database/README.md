@@ -1,6 +1,6 @@
 # Database
 
-For a new project, run migrations `001` through `021` in filename order in the Supabase SQL Editor. Existing projects should apply any migrations they have not yet run. Several later migrations also repair earlier catalogue setup where needed.
+For a new project, run migrations `001` through `023` in filename order in the Supabase SQL Editor. Existing projects should apply only migrations confirmed missing from their live schema. Several later migrations also repair earlier catalogue setup where needed.
 
 The migration creates profiles, sellers, categories, products, enquiries, sales, sale items,
 commission agreements, commissions, commission payments, permissions, notifications,
@@ -15,7 +15,9 @@ Migration `016_require_available_products_for_sales.sql` updates the sale transa
 Migration `017_minimize_public_data_api_access.sql` revokes direct publishable-key access to private tables and views; it keeps only frontend profile and catalogue reads. API writes continue through the server-side Supabase secret key.
 Migration `018_seller_application_profile.sql` saves the applicant's name, international WhatsApp number, business name, description and location when seller signup creates their profile. It requires a valid country-coded WhatsApp number so admins can open a chat directly from the seller review page. Apply it before accepting seller applications.
 Migration `021_public_catalogue_eligibility.sql` limits direct product reads to listings that are active, available and owned by an approved seller. It aligns the database row-level security rules with the filters enforced by the API.
+Migration `022_sub_admin_display_name.sql` adds an optional internal label for sub-admins. It does not change account names or existing profile data.
+Migration `023_admin_category_rpc.sql` adds permission-checked category management functions and a minimal public marketplace availability read. Category writes remain closed to direct table access; the RPC checks the signed-in admin role or the sub-admin's `products` permission, protects categories that still have products, and keeps at least one active category.
 
 Storage: migration `002_storage_and_views.sql` creates the public `product-images` bucket, sets a 5 MB image limit and MIME allowlist, and migration `004_tighten_client_privileges.sql` restricts uploads, updates and deletes to authenticated active sellers storing files under their own user ID folder. Store public image URLs in product `image_url`/`images` fields.
 
-Apply migrations `001` through `021` in order. After applying all migrations, confirm that signup creates a matching `profiles` row (and a `sellers` row for seller signup), that eligible products and categories can be read with the publishable key, and that authenticated app requests to the API work. The API requires its own server-side `SUPABASE_URL` and `SUPABASE_SECRET_KEY`; frontend credentials alone do not configure it.
+After applying the necessary migrations, confirm that signup creates a matching `profiles` row (and a `sellers` row for seller signup), that eligible products and categories can be read with the publishable key, and that authenticated app requests to the API work. The API requires its own server-side `SUPABASE_URL` and `SUPABASE_SECRET_KEY`; frontend credentials alone do not configure it. Production currently has no trustworthy migration ledger, so compare live schema before applying new migrations and record applied migrations only through the project's controlled process.

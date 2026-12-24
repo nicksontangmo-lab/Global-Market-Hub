@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import PrivacyConsent from '../../components/common/PrivacyConsent';
 import { PRIVACY_POLICY_VERSION } from '../../services/policy';
@@ -7,7 +7,8 @@ import { isSupabaseConfigured, supabase } from '../../services/api';
 import { usePreferences } from '../../context/PreferencesContext';
 
 export default function Account(){
-  const [mode,setMode]=useState('login');
+  const [searchParams]=useSearchParams();
+  const [mode,setMode]=useState(()=>searchParams.get('mode')==='register'?'register':'login');
   const [form,setForm]=useState({email:'',password:'',confirmPassword:'',full_name:''});
   const [message,setMessage]=useState('');
   const [busy,setBusy]=useState(false);
@@ -31,7 +32,7 @@ export default function Account(){
         navigate(destination,{replace:true});
       }
       else{const{data,error}=await supabase.auth.signUp({email:form.email,password:form.password,options:{data:{full_name:form.full_name,role:'buyer',privacy_policy_accepted:true,privacy_policy_version:PRIVACY_POLICY_VERSION}}});if(error)throw error;setMessage(data.session?(fr?'Compte créé.':'Account created.'):(fr?'Compte créé. Consultez votre e-mail pour confirmer votre inscription, puis connectez-vous.':'Account created. Check your email to confirm, then sign in.'));if(data.session)navigate('/buyer');}
-    }catch(e){setMessage(fr?({['Invalid login credentials']:'Identifiants de connexion incorrects',['Email not confirmed']:'Adresse e-mail non confirmée'}[e.message]||e.message):e.message);}finally{setBusy(false);}
+    }catch(e){const fetchFailed=e instanceof TypeError||/failed to fetch|networkerror|fetch failed/i.test(e.message||'');setMessage(fetchFailed?(fr?'Connexion au service impossible. Vérifiez votre connexion Internet et la configuration Supabase.':'Could not reach the sign-in service. Check your internet connection and Supabase configuration.'):fr?({['Invalid login credentials']:'Identifiants de connexion incorrects',['Email not confirmed']:'Adresse e-mail non confirmée'}[e.message]||e.message):e.message);}finally{setBusy(false);}
   }
   return <main className="auth-wrap account-auth-wrap">
     <div className="account-auth-content">

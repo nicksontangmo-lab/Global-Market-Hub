@@ -13,6 +13,7 @@ export default function App() {
   const navigate = useNavigate();
   const [session, setSession] = useState(undefined);
   const [profile, setProfile] = useState(undefined);
+  const [marketplaceActive, setMarketplaceActive] = useState(true);
   const trackedVisit = useRef(false);
 
   useEffect(() => {
@@ -27,6 +28,15 @@ export default function App() {
       : pathname.startsWith('/seller') ? '/seller'
       : ['/', '/catalogue', '/account', '/cart', '/enquiries'].includes(pathname) ? pathname : '/';
     api('/analytics/visit', { method: 'POST', body: JSON.stringify({ page }) }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    let current = true;
+    supabase.rpc('get_marketplace_active').then(({ data, error }) => {
+      if (current && !error && typeof data === 'boolean') setMarketplaceActive(data);
+    }).catch(() => {});
+    return () => { current = false; };
   }, []);
 
   
@@ -78,14 +88,18 @@ export default function App() {
   }, [pathname]);
 
   async function logout() {
-    const { error } = await supabase.auth.signOut();
+    // Clear this browser's session locally. Global sign-out requires a network
+    // round trip and can leave the user signed in when Auth is unreachable.
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
     if (error) throw error;
     navigate('/account', { replace: true });
   }
 
   return <CartProvider>
     <Header session={session} profile={profile} onLogout={logout} />
-    <AppRoutes session={session} profile={profile} />
+    {marketplaceActive || profile===undefined || profile?.role==='admin' || pathname.startsWith('/seller/login')
+      ? <AppRoutes session={session} profile={profile} />
+      : <main className="section marketplace-paused"><span className="eyebrow">GLOBAL MARKET HUB</span><h1>Marketplace temporarily unavailable</h1><p>We’re preparing the marketplace. Please check back soon.</p><a className="button" href="/seller/login">Administrator sign in</a></main>}
     {session && <NotificationList />}
     <Footer profile={profile} />
     <SplashIntro />
