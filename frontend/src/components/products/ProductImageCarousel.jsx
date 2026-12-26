@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Package } from 'lucide-react';
 
-export default function ProductImageCarousel({ images = [], alt = 'Product', className = '' }) {
+export default function ProductImageCarousel({ images = [], alt = 'Product', className = '', autoRotate = true }) {
   const slides = [...new Set(images.filter(Boolean))];
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -15,12 +15,12 @@ export default function ProductImageCarousel({ images = [], alt = 'Product', cla
 
   useEffect(() => {
     const track = trackRef.current;
-    if (!track || slides.length < 2) return;
+    if (!track || slides.length < 2 || !autoRotate) return;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (paused || reduceMotion || document.hidden) return;
     const timer = window.setInterval(() => setActiveIndex(index => (index + 1) % slides.length), 4200);
     return () => window.clearInterval(timer);
-  }, [activeIndex, paused, slides.length]);
+  }, [activeIndex, autoRotate, paused, slides.length]);
 
   useEffect(() => {
     const track = trackRef.current;

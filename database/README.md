@@ -1,6 +1,6 @@
 # Database
 
-For a new project, run migrations `001` through `023` in filename order in the Supabase SQL Editor. Existing projects should apply only migrations confirmed missing from their live schema. Several later migrations also repair earlier catalogue setup where needed.
+For a new project, run migrations `001` through `024` in filename order in the Supabase SQL Editor. Existing projects should apply only migrations confirmed missing from their live schema. Several later migrations also repair earlier catalogue setup where needed.
 
 The migration creates profiles, sellers, categories, products, enquiries, sales, sale items,
 commission agreements, commissions, commission payments, permissions, notifications,
@@ -17,6 +17,7 @@ Migration `018_seller_application_profile.sql` saves the applicant's name, inter
 Migration `021_public_catalogue_eligibility.sql` limits direct product reads to listings that are active, available and owned by an approved seller. It aligns the database row-level security rules with the filters enforced by the API.
 Migration `022_sub_admin_display_name.sql` adds an optional internal label for sub-admins. It does not change account names or existing profile data.
 Migration `023_admin_category_rpc.sql` adds permission-checked category management functions and a minimal public marketplace availability read. Category writes remain closed to direct table access; the RPC checks the signed-in admin role or the sub-admin's `products` permission, protects categories that still have products, and keeps at least one active category.
+Migration `024_service_role_object_grants.sql` grants the server-only `service_role` access to public tables, sequences, and functions and sets matching defaults for future objects. RLS remains in place for publishable-key roles; never expose the secret key to a browser.
 
 Storage: migration `002_storage_and_views.sql` creates the public `product-images` bucket, sets a 5 MB image limit and MIME allowlist, and migration `004_tighten_client_privileges.sql` restricts uploads, updates and deletes to authenticated active sellers storing files under their own user ID folder. Store public image URLs in product `image_url`/`images` fields.
 

@@ -4241,3 +4241,34 @@ html[data-mode="dark"] .logout-confirm-backdrop { background:rgb(2 10 6 / 72%); 
 .marketplace-paused p { margin:0 0 8px; color:var(--muted); }
 @media(max-width:980px) { .admin-category-create-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .admin-category-card { grid-template-columns:minmax(0,1fr) minmax(180px,.8fr) auto auto; } .admin-category-preview { grid-column:4; } .admin-category-delete { grid-column:2; } }
 @media(max-width:640px) { .marketplace-activation-setting { align-items:flex-start; } .admin-category-create-grid { grid-template-columns:minmax(0,1fr); } .admin-category-create-grid > .button { width:100%; } .admin-category-card { grid-template-columns:minmax(0,1fr) auto; gap:12px; padding:13px; } .admin-category-card-identity { grid-column:1/-1; } .admin-category-position { grid-column:1; } .admin-category-toggle { grid-column:2; justify-self:end; } .admin-category-card > .outline.small:not(.admin-category-delete) { grid-column:1; width:100%; } .admin-category-delete { grid-column:2; width:100%; } .admin-category-edit-dialog .confirm-actions { flex-direction:column-reverse; } .admin-category-edit-dialog .confirm-actions > button { width:100%; min-height:44px; } .logout-confirm-dialog .confirm-actions { flex-direction:column-reverse; } .logout-confirm-dialog .confirm-actions > button { width:100%; min-height:44px; } }
+
+/* Make admin workspaces usable without desktop-style sideways navigation on phones. */
+@media (max-width: 760px) {
+  .structured-tabs.admin-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 6px;
+    overflow: visible;
+  }
+
+  .structured-tabs.admin-tabs a {
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px 10px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+    line-height: 1.3;
+  }
+}
+
+@media (max-width: 360px) {
+  .admin-category-management-heading { align-items: flex-start; flex-wrap: wrap; }
+  .admin-category-management-heading > div { flex: 1 1 100%; min-width: 0; }
+  .admin-category-marketplace-link { flex: 1 1 auto; min-height: 42px; }
+  .admin-category-count { margin-left: auto; }
+  .admin-category-position-control { flex-wrap: wrap; }
+  .admin-category-position-control input,
+  .admin-category-position-control button { flex: 1 1 100%; }
+}

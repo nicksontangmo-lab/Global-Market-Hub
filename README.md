@@ -42,13 +42,16 @@ database/migrations/018_seller_application_profile.sql
 database/migrations/019_require_complete_seller_applications.sql
 database/migrations/020_rename_categories_with_products.sql
 database/migrations/021_public_catalogue_eligibility.sql
+database/migrations/022_sub_admin_display_name.sql
+database/migrations/023_admin_category_rpc.sql
+database/migrations/024_service_role_object_grants.sql
 ```
 
 Migration 007 requires new accounts to accept the current Privacy and Confidentiality Policy and records its version and acceptance time.
 Migration 008 lets buyer enquiries and checkout order requests use a phone number without requiring a buyer email address.
 Migration 009 adds the site-visit statistics used by the admin dashboard. Migrations 010 and 011 add category ordering and product availability fields used by the live marketplace. Migration 012 closes signup-role escalation and direct Data API permission bypasses. Migration 013 repairs catalogue columns and seeds starter categories. Migration 014 grants read-only catalogue access to publishable-key roles while preserving row-level security. Migration 015 aligns signup validation with the current privacy policy version. Migration 016 prevents recording sales for unavailable products. Migration 017 limits publishable-key access to the profile and public catalogue reads required by the frontend. Migration 018 saves seller application details for review in the admin dashboard. Migration 019 validates required seller application fields at signup without changing existing accounts. Migration 021 limits public product reads to available items from approved sellers. Apply all migrations before production.
 
-Migration 002 creates and configures the `product-images` Storage bucket; migration 004 restricts image uploads to authenticated active sellers. Migration 020 lets administrators rename categories while keeping existing products assigned to that category. Apply migrations 001 through 021 in order before production.
+Migration 002 creates and configures the `product-images` Storage bucket; migration 004 restricts image uploads to authenticated active sellers. Migration 020 lets administrators rename categories while keeping existing products assigned to that category. Migrations 022 and 023 support sub-admin labels and permission-checked category management. Migration 024 grants database object privileges to the server-only `service_role`, including future objects. Apply migrations 001 through 024 in order for a new project; for an existing production database, inspect its live schema and apply only missing migrations.
 
 ## Quick preview
 
