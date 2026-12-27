@@ -2,7 +2,7 @@ import React from 'react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Package, PlusCircle, Trash2 } from 'lucide-react';
-import { api } from '../../services/api';
+import { supabase } from '../../lib/supabase';
 import SellerTabs from '../../components/layout/SellerTabs';
 import { usePreferences } from '../../context/PreferencesContext';
 import { categoryLabel } from '../../services/categoryLabels';
@@ -14,13 +14,13 @@ export default function SellerProducts({profile}){
   const [message,setMessage]=useState('');
   const [deletingProduct,setDeletingProduct]=useState(null);
   const [deleting,setDeleting]=useState(false);
-  async function load(){try{setItems(await api('/seller/products'));setMessage('');}catch(error){setMessage(error.message);}}
+  async function load(){try{const {data,error}=await supabase.from('products').select('*').eq('seller_id',profile.id).order('created_at',{ascending:false});if(error)throw error;setItems(data||[]);setMessage('');}catch(error){setMessage(`Supabase could not load your products: ${error.message}`);}}
   useEffect(()=>{load();},[]);
   async function remove(){
     if(!deletingProduct)return;
     setDeleting(true);setMessage('');
-    try{await api(`/seller/products/${deletingProduct.id}`,{method:'DELETE'});setDeletingProduct(null);await load();setMessage('Product removed from your listings.');}
-    catch(error){setMessage(error.message);}
+    try{const {error}=await supabase.rpc('seller_remove_product',{p_product_id:deletingProduct.id});if(error)throw error;setDeletingProduct(null);await load();setMessage('Product removed from your listings.');}
+    catch(error){setMessage(`Supabase could not remove this product: ${error.message}`);}
     finally{setDeleting(false);}
   }
   return <main className="section">

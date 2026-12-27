@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Search, Store, EyeOff, RotateCcw, Trash2, ShieldAlert } from 'lucide-react';
-import { api } from '../../services/api';
+import { supabase } from '../../lib/supabase';
 import AdminTabs from '../../components/layout/AdminTabs';
 import { usePreferences } from '../../context/PreferencesContext';
 
@@ -23,10 +23,16 @@ export default function AdminSellers({ profile }) {
   async function load() {
     setLoading(true);
     try {
-      setSellers(await api('/admin/sellers'));
+      const {data:profiles,error:profileError}=await supabase.from('profiles').select('id,full_name,email,phone,role,seller_status,created_at').eq('role','seller').order('created_at',{ascending:false});
+      if(profileError)throw profileError;
+      const ids=(profiles||[]).map(row=>row.id);
+      const {data:sellerRows,error:sellerError}=ids.length?await supabase.from('sellers').select('id,business_name,business_description,address,phone,approval_status,created_at').in('id',ids):{data:[],error:null};
+      if(sellerError)throw sellerError;
+      const sellersById=new Map((sellerRows||[]).map(row=>[row.id,row]));
+      setSellers((profiles||[]).map(row=>({...row,seller:sellersById.get(row.id)||null})));
       setMessage('');
     } catch (error) {
-      setMessage(error.message);
+      setMessage(`Supabase could not load seller applications: ${error.message}`);
     } finally {
       setLoading(false);
     }
@@ -37,7 +43,7 @@ export default function AdminSellers({ profile }) {
     setBusy(true);
     setMessage('');
     try {
-      await api(`/admin/sellers/${seller.id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) });
+      const {error}=await supabase.rpc('admin_set_seller_status',{p_user_id:seller.id,p_status:status,p_remove:false});if(error)throw error;
       await load();
     } catch (error) {
       setMessage(error.message);
@@ -50,7 +56,7 @@ export default function AdminSellers({ profile }) {
     if (!target) return;
     setBusy(true);
     try {
-      await api(`/admin/sellers/${target.id}`, { method: 'DELETE' });
+      const {error}=await supabase.rpc('admin_set_seller_status',{p_user_id:target.id,p_status:'rejected',p_remove:true});if(error)throw error;
       setTarget(null);
       await load();
       setMessage(fr ? 'L’accès vendeur a été supprimé. Les annonces sont retirées et l’historique des ventes est conservé.' : 'Seller access removed. Their listings are no longer available to buyers; sales history is retained.');

@@ -2,7 +2,7 @@ import React from 'react';
 import { Minus, Plus, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, supabase } from '../../services/api';
+import { supabase } from '../../lib/supabase';
 import { useCart } from '../../context/CartContext';
 import CameroonPhoneInput, { formatCameroonPhone } from '../../components/common/CameroonPhoneInput';
 import { usePreferences } from '../../context/PreferencesContext';
@@ -55,14 +55,15 @@ export default function Cart({ session }) {
     setBusy(true);
     setError('');
     try {
-      const result = await api('/order-requests', {
-        method: 'POST',
-        body: JSON.stringify({
-          ...form,
-          buyer_phone: formatCameroonPhone(form.buyer_phone),
-          items: items.map(item => ({ product_id: item.id, quantity: item.quantity }))
-        })
+      const {data, error: requestError} = await supabase.rpc('submit_marketplace_order', {
+        p_buyer_name: form.buyer_name,
+        p_buyer_phone: formatCameroonPhone(form.buyer_phone),
+        p_message: form.message,
+        p_items: items.map(item => ({ product_id: item.id, quantity: item.quantity })),
+        p_buyer_email: session?.user?.email || null
       });
+      if (requestError) throw requestError;
+      const result = data;
       setOrderReference(result.order_reference);
       clearCart();
     } catch (requestError) {

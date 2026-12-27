@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { api, isApiConfigured, isSupabaseConfigured, supabase } from './services/api';
+import { isSupabaseConfigured, supabase } from './lib/supabase';
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
 import AppRoutes from './routes/AppRoutes';
@@ -14,21 +14,10 @@ export default function App() {
   const [session, setSession] = useState(undefined);
   const [profile, setProfile] = useState(undefined);
   const [marketplaceActive, setMarketplaceActive] = useState(true);
-  const trackedVisit = useRef(false);
 
   useEffect(() => {
     if (!hash) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, [pathname, hash]);
-
-  useEffect(() => {
-    if (trackedVisit.current) return;
-    trackedVisit.current = true;
-    if (!isSupabaseConfigured || !isApiConfigured || pathname.startsWith('/admin')) return;
-    const page = pathname.startsWith('/products/') ? '/products'
-      : pathname.startsWith('/seller') ? '/seller'
-      : ['/', '/catalogue', '/cart', '/enquiries'].includes(pathname) ? pathname : '/';
-    api('/analytics/visit', { method: 'POST', body: JSON.stringify({ page }) }).catch(() => {});
-  }, []);
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;

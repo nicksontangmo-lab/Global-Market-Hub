@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import App from './App.jsx';
-import { supabase } from './services/api';
+import { supabase } from './lib/supabase';
 import AppErrorBoundary from './components/common/AppErrorBoundary.jsx';
 import { PreferencesProvider } from './context/PreferencesContext.jsx';
 import './styles/style.css';

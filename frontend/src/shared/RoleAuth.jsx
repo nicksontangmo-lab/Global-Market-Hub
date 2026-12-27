@@ -4,7 +4,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import PrivacyConsent from '../components/common/PrivacyConsent';
 import CameroonPhoneInput, { formatCameroonPhone } from '../components/common/CameroonPhoneInput';
 import { PRIVACY_POLICY_VERSION } from '../services/policy';
-import { isSupabaseConfigured, supabase } from '../services/api';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { usePreferences } from '../context/PreferencesContext';
 
 export default function RoleAuth({ role, register = false }) {

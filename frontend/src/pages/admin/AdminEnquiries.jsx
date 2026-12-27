@@ -2,7 +2,7 @@ import React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Search, MessageSquareText, Phone, Package } from 'lucide-react';
-import { api } from '../../services/api';
+import { supabase } from '../../lib/supabase';
 import AdminTabs from '../../components/layout/AdminTabs';
 
 export default function AdminEnquiries({profile}){
@@ -11,9 +11,9 @@ export default function AdminEnquiries({profile}){
   const [query,setQuery]=useState('');
   const [filter,setFilter]=useState('all');
   const navigate=useNavigate();
-  async function load(){try{setEnquiries(await api('/admin/enquiries'));setMessage('');}catch(error){setMessage(error.message);}}
+  async function load(){try{const {data,error}=await supabase.from('enquiries').select('*, product:products(name)').order('created_at',{ascending:false});if(error)throw error;setEnquiries(data||[]);setMessage('');}catch(error){setMessage(`Supabase could not load enquiries: ${error.message}`);}}
   useEffect(()=>{load();},[]);
-  async function status(id,value){try{await api(`/admin/enquiries/${id}/status`,{method:'PATCH',body:JSON.stringify({status:value})});await load();}catch(error){setMessage(error.message);}}
+  async function status(id,value){try{const {error}=await supabase.from('enquiries').update({status:value}).eq('id',id);if(error)throw error;await load();}catch(error){setMessage(`Supabase could not update the enquiry: ${error.message}`);}}
   const visible=useMemo(()=>enquiries.filter(item=>(filter==='all'||item.status===filter)&&`${item.buyer_name||''} ${item.buyer_email||''} ${item.buyer_phone||''} ${item.product?.name||''} ${item.message||''}`.toLowerCase().includes(query.toLowerCase())),[enquiries,filter,query]);
   const counts={new:enquiries.filter(e=>e.status==='new').length,contacted:enquiries.filter(e=>e.status==='contacted').length,confirmed:enquiries.filter(e=>e.status==='confirmed').length};
   return <main className="section admin-enquiries-page"><div className="section-heading"><div><span className="eyebrow">CUSTOMER SERVICE</span><h2>Buyer enquiries</h2><p className="muted">Review messages, follow up with buyers, and record confirmed sales.</p></div><Link className="outline small" to="/admin">Back to dashboard</Link></div><AdminTabs profile={profile}/>{message&&<p className="notice" role="alert">{message}</p>}

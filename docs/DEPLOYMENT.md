@@ -1,42 +1,28 @@
 # Deployment and launch readiness
 
-## Current deployment
+## Frontend
 
-- Frontend: `https://global-market-hub-iota.vercel.app` (Vercel project `global-market-hub`, root directory `frontend`)
-- API: `https://global-market-hub-api.vercel.app` (Vercel project `global-market-hub-api`, root directory `backend`)
-- The frontend production API URL is configured as `https://global-market-hub-api.vercel.app/api`.
-- The API's allowed frontend origin is configured as `https://global-market-hub-iota.vercel.app`.
-- Both projects were redeployed after these values were corrected. Confirm current deployments in Vercel before a future release.
+Deploy the `frontend` directory to Vercel with the Vite preset. Configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` for each Vercel environment and redeploy after saving them. The frontend now reads and writes through Supabase directly; it does not require an Express API deployment or API CORS configuration.
+
+The repository previously documented `https://global-market-hub-iota.vercel.app` as the frontend deployment. Confirm the current Vercel project and domains before release.
+
+## Database rollout
+
+The existing Supabase project was previously audited with the core marketplace tables, row-level security, database functions, and the `product-images` bucket present. Migrations 022 and 023 were applied in production on 2026-12-26. Its migration ledger was absent at that time, so the applied-through version could not be trusted. Compare the live schema before applying migrations. Do not blindly replay migrations 001 through 024.
+
+Apply `database/migrations/025_supabase_direct_frontend.sql` after confirming that its prerequisite tables and functions exist. It opens only the grants required for direct frontend operations and adds permission-checked functions for actions that need atomic database enforcement. The browser continues to use the public anon key; all write access remains limited by RLS or those authenticated functions.
+
+The recorded production Supabase project reference was `emignwrcksstszdxezyb`. Confirm this still matches the Vercel frontend `VITE_SUPABASE_URL` before deploying. Do not put a service role or secret key in the frontend.
 
 ## Safe production updates
 
-- Keep the current production deployments serving traffic while a change is built. Use a Vercel preview deployment to inspect frontend changes before promoting them.
-- The repository's GitHub quality workflow builds the frontend and runs the API checks on pull requests and pushes to `main`. Do not promote a release with a failed check.
-- For changes that need database columns or functions, add the compatible database change first, deploy the API, then deploy the frontend. Keep old and new application versions compatible during the rollout.
-- Use additive database changes first. Delay renames, drops, and other breaking cleanup until the deployed code no longer uses the old schema and a verified backup exists.
-- Do not stop or replace the current production service manually during an update. If the new deployment fails its preview or health check, leave the current production deployment active and fix the candidate release.
+- Build and inspect a Vercel preview before promoting frontend changes.
+- Apply compatible database changes before deploying code that depends on them.
+- Use additive database changes first. Delay renames and drops until deployed code no longer uses the old schema and a verified backup exists.
+- Keep a tested backup and a restore procedure for production data.
 
-## Supabase setup
+## Authentication and launch checks
 
-The production database was audited: 14 application tables were present, row level security was enabled on all audited tables, database functions were present, and the `product-images` bucket existed. Migration 021's public catalogue eligibility policy was applied and verified. On 2026-12-26, migrations 022 and 023 ran successfully in the production SQL Editor, and migration 024's grants were applied to fix server access. A verification query found no public tables missing `SELECT`, `INSERT`, `UPDATE`, or `DELETE` for `service_role`. The Supabase migration ledger table is absent, so the database still cannot establish a trustworthy applied-through migration number. Do not blindly replay migrations 001 through 021; compare the live schema and apply only migrations confirmed missing through the project's controlled process.
+Supabase Auth should use the production frontend origin as its Site URL and allow the production callbacks `/account`, `/seller/login`, and `/reset-password`, plus the local development callback if needed. Verify signup, email confirmation, recovery-link navigation, password update, and sign-in with accounts you control. Configure a production email sender before relying on account email flows.
 
-The frontend and API resolve to Supabase project `emignwrcksstszdxezyb`. On 2026-12-24, the API health request returned HTTP 503 because `service_role` lacked PostgreSQL object privileges on `profiles`, despite bypassing RLS. The backend health probe sends modern `sb_secret_...` keys only in the `apikey` header; legacy JWT `service_role` keys retain the bearer header. After configuring the Vercel API project with a replacement server key and applying migration 024 grants, a fresh production health request returned `{"status":"ok","service":"global-market-hub-api","database":"ok","databaseProject":"emignwrcksstszdxezyb"}`.
-
-The rotated key is configured only as the Vercel API project's production `SUPABASE_SECRET_KEY`; `SUPABASE_URL` points to the same project. On 2026-12-26, the exposed Supabase secret keys named `default` and `vercel_api_production` were revoked after confirming the rotation key remained active. Keep the remaining credential server-side and never grant public `anon` access to `profiles` to work around an API error. The Vercel CLI does not allow production secret values to be pulled locally.
-
-Supabase Auth now uses `https://global-market-hub-iota.vercel.app` as the production Site URL. New user signups and email confirmation are enabled. The allow list includes the production callbacks `/account`, `/seller/login`, and `/reset-password`, plus the existing local development callback. Signup flows return to the correct buyer or seller sign-in page after email confirmation. The Supabase Auth SMTP page currently shows custom SMTP disabled; add and verify a production mail provider before relying on signup and password recovery for customers. SMTP setup needs the operator's verified sender domain, sender address, and provider credentials.
-
-Migrations 002 and 004 create the `product-images` bucket and restrict uploads to authenticated active sellers. Verify these policies after any database change.
-
-Migrations 022 and 023 were applied successfully in production on 2026-12-26. Migration 023 provides permission-checked category RPCs for authorized admin and sub-admin category management. Local `backend/.env` is absent, so `npm run dev:api` exits until a server-side key is configured locally.
-
-## Required before full commercial launch
-
-- Configure a production email sender/provider and test delivery, recovery-link navigation, password update, and subsequent sign-in with an account you control. Also test signup and profile creation with separate buyer and seller accounts.
-- Confirm the initial administrator and role provisioning through an authorized operator; never promote an account from client-controlled signup data.
-- Publish the operator's legal business name, contact channel, applicable terms, privacy details, and any local disclosures. The current privacy notice says the operator should provide current contact details.
-- Decide whether checkout remains a manual seller-confirmed request or needs a supported online payment provider. The current site does not charge buyers, reserve stock, or produce a paid order.
-- If automated email or overdue reminders are required, configure a mail provider and a scheduled job with a protected credential; the current notifications are in-app only and there is no scheduled reminder service.
-- The Supabase project is on the Free plan, which does not include project backups. Upgrade to a plan with scheduled backups or arrange an operator-managed backup process, then perform a restore drill before storing business-critical data.
-
-Never put the Supabase secret key in a `VITE_` variable. Keep `SUPABASE_SECRET_KEY` server-side and configure CORS with the exact frontend HTTPS origin.
+Before commercial launch, confirm the initial administrator through a trusted Supabase SQL Editor session, publish the operator's legal and contact details, decide whether checkout remains a seller-confirmed request or needs an online payment provider, and configure a backup plan. The current marketplace does not charge buyers or reserve stock.

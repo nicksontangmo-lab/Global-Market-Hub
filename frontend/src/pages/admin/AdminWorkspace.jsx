@@ -4,7 +4,7 @@ import { categoryLabel } from '../../services/categoryLabels';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Check, ExternalLink, FolderKanban, Package, Plus, ShieldCheck, Trash2, UserPlus, ShieldAlert, Pencil } from 'lucide-react';
-import { api, supabase } from '../../services/api';
+import { supabase } from '../../lib/supabase';
 import CommissionPaymentForm from './CommissionPaymentForm';
 import AdminTabs from '../../components/layout/AdminTabs';
 
@@ -41,10 +41,6 @@ export default function AdminWorkspace({profile}){
   const [marketplaceSaving,setMarketplaceSaving]=useState(false);
   const [slugManuallyEdited,setSlugManuallyEdited]=useState(false);
   const [form,setForm]=useState({name:'',slug:'',sort_order:0,is_active:true,seller_id:'',commission_type:'percentage',rate:'',email:'',sub_admin_label:'',permissions:[],key:'',value:''});
-  const endpoints={
-    products:'/admin/products',categories:'/admin/categories',sales:'/admin/sales',commissions:'/admin/commissions',
-    agreements:'/admin/agreements','sub-admins':'/admin/sub-admins',reports:'/admin/reports',settings:'/admin/settings',activity:'/admin/activity'
-  };
   async function categoryRpc(action,values={}){
     const {data,error}=await supabase.rpc('admin_manage_category',{
       p_action:action,p_category_id:values.id||null,p_name:values.name??null,p_slug:values.slug??null,
@@ -53,32 +49,23 @@ export default function AdminWorkspace({profile}){
     if(error)throw error;
     return data;
   }
-  async function categoryRequest(path,options={}){
-    try{return await api(path,options);}catch(apiError){
-      const method=(options.method||'GET').toUpperCase();
-      const id=path.match(/^\/admin\/categories\/([^/]+)$/)?.[1];
-      let values={};try{values=options.body?JSON.parse(options.body):{};}catch{/* API validation will report malformed request data. */}
-      let action='';
-      if(method==='GET'&&path==='/admin/categories')action='list';
-      else if(method==='POST'&&path==='/admin/categories')action='create';
-      else if(method==='PATCH'&&id){action='update';values={...values,id};}
-      else if(method==='DELETE'&&id){action='delete';values={id};}
-      else throw apiError;
-      try{return await categoryRpc(action,values);}catch(rpcError){
-        const missingFunction=['PGRST202','42883'].includes(rpcError?.code);
-        const message=missingFunction
-          ? 'Category saving is not configured in the database yet. Apply database/migrations/023_admin_category_rpc.sql in Supabase, then refresh this page.'
-          : `Category save failed. API: ${apiError.message}. Supabase: ${rpcError.message||'Permission or database error'}.`;
-        const error=new Error(message);error.cause=rpcError;throw error;
-      }
-    }
-  }
+  async function categoryRequest(action,values={}){return categoryRpc(action,values);}
   async function load(){
     setLoadError(false);
-    if(!endpoints[section]){setRows([]);return false;}
+    if(!titles[section]){setRows([]);return false;}
     if(section==='categories'){setCategoryLoadState('loading');setCategoryReadOnly(false);}
     try{
-      const result=section==='categories'?await categoryRequest(endpoints[section]):await api(endpoints[section]);
+      let result;
+      if(section==='categories')result=await categoryRequest('list');
+      else if(section==='products'){const query=await supabase.from('products').select('*, seller:profiles(full_name,email)').order('created_at',{ascending:false});if(query.error)throw query.error;result=query.data;}
+      else if(section==='sales'){const query=await supabase.from('sales').select('*, items:sale_items(*), commission:commissions(*)').order('created_at',{ascending:false});if(query.error)throw query.error;result=query.data;}
+      else if(section==='commissions'){const query=await supabase.from('commissions').select('*, sale:sales(*), payments:commission_payments(*), seller:profiles(full_name,email)').order('due_at');if(query.error)throw query.error;result=query.data;}
+      else if(section==='agreements'){const query=await supabase.from('commission_agreements').select('*, seller:profiles(full_name,email)').order('created_at',{ascending:false});if(query.error)throw query.error;result=query.data;}
+      else if(section==='sub-admins'){const query=await supabase.rpc('admin_manage_sub_admin',{p_action:'list'});if(query.error)throw query.error;result=query.data;}
+      else if(section==='reports'){const query=await supabase.rpc('admin_report_data');if(query.error)throw query.error;result=query.data;}
+      else if(section==='settings'){const query=await supabase.from('platform_settings').select('*').order('key');if(query.error)throw query.error;result=query.data;}
+      else if(section==='activity'){const query=await supabase.from('activity_logs').select('*').order('created_at',{ascending:false}).limit(200);if(query.error)throw query.error;result=query.data;}
+      else result=[];
       if(section==='reports'&&result&&typeof result==='object'&&!Array.isArray(result)){
         setRows({sales:Array.isArray(result.sales)?result.sales:[],commissions:Array.isArray(result.commissions)?result.commissions:[],enquiries:Array.isArray(result.enquiries)?result.enquiries:[]});
       }else if(Array.isArray(result)){
@@ -94,7 +81,7 @@ export default function AdminWorkspace({profile}){
       }else if(Array.isArray(result?.data))setRows(result.data);
       else{
         setRows([]);
-        setMessage('The server returned an unexpected response. Refresh this page or check the API connection.');
+        setMessage('Supabase returned an unexpected response. Refresh this page and check the table query and row level security policies.');
         setLoadError(true);
         if(section==='categories')setCategoryLoadState('error');
         return false;
@@ -102,26 +89,7 @@ export default function AdminWorkspace({profile}){
       setMessage('');
       return true;
     }catch(error){
-      if(section==='categories'){
-        const {data,error:directError}=await supabase.from('categories').select('id,name,slug,is_active,sort_order').order('sort_order').order('name');
-        if(!directError&&Array.isArray(data)){
-          let visibleCategories=data;
-          if(profile?.role==='admin'&&data.length){
-            const productCounts=await Promise.all(data.map(category=>supabase.from('products').select('id',{count:'exact',head:true}).eq('category',category.name)));
-            if(productCounts.every(result=>!result.error))visibleCategories=data.map((category,index)=>({...category,product_count:productCounts[index].count||0}));
-          }
-          setRows(visibleCategories);
-          setCategoryDrafts(Object.fromEntries(visibleCategories.map(category=>[category.id,String(category.sort_order??0)])));
-          setCategoryReadOnly(true);
-          setCategoryLoadState(visibleCategories.length?'readonly':'empty');
-          setMessage(`Showing ${visibleCategories.length} saved marketplace categories. Editing requires the secure category function from migration 023.`);
-          return true;
-        }
-        setRows([]);setCategoryReadOnly(true);setCategoryLoadState('error');
-        setMessage(`Categories could not be loaded. API: ${error.message}. Supabase: ${directError?.message||'Category read failed'}.`);
-        setLoadError(true);
-        return false;
-      }
+      if(section==='categories'){setRows([]);setCategoryReadOnly(true);setCategoryLoadState('error');setMessage(`Supabase could not load categories: ${error.message}`);setLoadError(true);return false;}
       setRows([]);
       setMessage(error.message);
       setLoadError(true);
@@ -129,18 +97,18 @@ export default function AdminWorkspace({profile}){
     }
   }
   useEffect(()=>{load();},[section]);
-  async function createCategory(e){e.preventDefault();setCategorySaving('new');setMessage('');try{await categoryRequest('/admin/categories',{method:'POST',body:JSON.stringify({...form,name:form.name.trim(),slug:form.slug.trim(),sort_order:Number(form.sort_order)})});setForm(previous=>({...previous,name:'',slug:'',sort_order:Array.isArray(rows)?rows.length:0}));setSlugManuallyEdited(false);if(await load())setMessage('Category added to the marketplace.');}catch(error){setMessage(error.message);}finally{setCategorySaving('');}}
-  async function updateCategory(category,is_active){setCategorySaving(category.id);setMessage('');try{await categoryRequest(`/admin/categories/${category.id}`,{method:'PATCH',body:JSON.stringify({is_active})});if(await load())setMessage(`${category.name} is now ${is_active?'active':'hidden'}.`);}catch(error){setMessage(error.message);}finally{setCategorySaving('');}}
-  async function positionCategory(category){const sort_order=Number(categoryDrafts[category.id]??category.sort_order??0);if(!Number.isInteger(sort_order)||sort_order<0){setMessage('Position must be a whole number starting at zero.');return;}if(sort_order===Number(category.sort_order??0))return;setCategorySaving(category.id);setMessage('');try{await categoryRequest(`/admin/categories/${category.id}`,{method:'PATCH',body:JSON.stringify({sort_order})});if(await load())setMessage(`${category.name} position saved.`);}catch(error){setMessage(error.message);}finally{setCategorySaving('');}}
+  async function createCategory(e){e.preventDefault();setCategorySaving('new');setMessage('');try{await categoryRequest('create',{name:form.name.trim(),slug:form.slug.trim(),is_active:form.is_active,sort_order:Number(form.sort_order)});setForm(previous=>({...previous,name:'',slug:'',sort_order:Array.isArray(rows)?rows.length:0}));setSlugManuallyEdited(false);if(await load())setMessage('Category added to the marketplace.');}catch(error){setMessage(error.message);}finally{setCategorySaving('');}}
+  async function updateCategory(category,is_active){setCategorySaving(category.id);setMessage('');try{await categoryRequest('update',{id:category.id,is_active});if(await load())setMessage(`${category.name} is now ${is_active?'active':'hidden'}.`);}catch(error){setMessage(error.message);}finally{setCategorySaving('');}}
+  async function positionCategory(category){const sort_order=Number(categoryDrafts[category.id]??category.sort_order??0);if(!Number.isInteger(sort_order)||sort_order<0){setMessage('Position must be a whole number starting at zero.');return;}if(sort_order===Number(category.sort_order??0))return;setCategorySaving(category.id);setMessage('');try{await categoryRequest('update',{id:category.id,sort_order});if(await load())setMessage(`${category.name} position saved.`);}catch(error){setMessage(error.message);}finally{setCategorySaving('');}}
   function editCategory(category){setCategoryEditTarget(category);setCategoryEditForm({name:category.name,slug:category.slug,sort_order:category.sort_order??0});setMessage('');}
-  async function saveCategoryEdit(event){event.preventDefault();if(!categoryEditTarget)return;const sort_order=Number(categoryEditForm.sort_order);if(!Number.isInteger(sort_order)||sort_order<0){setMessage('Position must be a whole number starting at zero.');return;}setCategoryEditBusy(true);setMessage('');try{await categoryRequest(`/admin/categories/${categoryEditTarget.id}`,{method:'PATCH',body:JSON.stringify({name:categoryEditForm.name.trim(),slug:categoryEditForm.slug.trim(),sort_order})});const oldName=categoryEditTarget.name;setCategoryEditTarget(null);if(await load())setMessage(`${oldName} category updated.`);}catch(error){setMessage(error.message);}finally{setCategoryEditBusy(false);}}
-  async function deleteCategory(){if(!categoryDeleteTarget)return;setCategoryDeleteBusy(true);setMessage('');try{await categoryRequest(`/admin/categories/${categoryDeleteTarget.id}`,{method:'DELETE'});const deletedName=categoryDeleteTarget.name;setCategoryDeleteTarget(null);if(await load())setMessage(`${deletedName} category deleted.`);}catch(error){setCategoryDeleteTarget(null);setMessage(error.message);}finally{setCategoryDeleteBusy(false);}}
-  async function createAgreement(e){e.preventDefault();try{await api('/admin/agreements',{method:'POST',body:JSON.stringify({seller_id:form.seller_id,commission_type:form.commission_type,rate:Number(form.rate)})});load();setMessage('Commission agreement created.');}catch(e){setMessage(e.message);}}
-  async function updateSubAdmin(e){e.preventDefault();try{await api('/admin/sub-admins',{method:'POST',body:JSON.stringify({email:form.email.trim(),sub_admin_label:form.sub_admin_label.trim()||null,permissions:form.permissions})});await load();setForm(previous=>({...previous,email:'',sub_admin_label:'',permissions:[]}));setEditingSubAdmin(false);setMessage('Sub-administrator access has been saved.');}catch(e){setMessage(e.message);}}
-  async function revokeSubAdmin(){if(!revokeTarget)return;setRevoking(true);try{await api(`/admin/sub-admins/${revokeTarget.id}`,{method:'DELETE'});setRows(current=>Array.isArray(current)?current.filter(row=>row.id!==revokeTarget.id):current);setRevokeTarget(null);setMessage('Sub-administrator access was revoked. This account can no longer open admin tools.');}catch(e){setMessage(e.message);}finally{setRevoking(false);}}
+  async function saveCategoryEdit(event){event.preventDefault();if(!categoryEditTarget)return;const sort_order=Number(categoryEditForm.sort_order);if(!Number.isInteger(sort_order)||sort_order<0){setMessage('Position must be a whole number starting at zero.');return;}setCategoryEditBusy(true);setMessage('');try{await categoryRequest('update',{id:categoryEditTarget.id,name:categoryEditForm.name.trim(),slug:categoryEditForm.slug.trim(),sort_order});const oldName=categoryEditTarget.name;setCategoryEditTarget(null);if(await load())setMessage(`${oldName} category updated.`);}catch(error){setMessage(error.message);}finally{setCategoryEditBusy(false);}}
+  async function deleteCategory(){if(!categoryDeleteTarget)return;setCategoryDeleteBusy(true);setMessage('');try{await categoryRequest('delete',{id:categoryDeleteTarget.id});const deletedName=categoryDeleteTarget.name;setCategoryDeleteTarget(null);if(await load())setMessage(`${deletedName} category deleted.`);}catch(error){setCategoryDeleteTarget(null);setMessage(error.message);}finally{setCategoryDeleteBusy(false);}}
+  async function createAgreement(e){e.preventDefault();try{const {error}=await supabase.from('commission_agreements').insert({seller_id:form.seller_id,commission_type:form.commission_type,rate:Number(form.rate),created_by:profile.id});if(error)throw error;await load();setMessage('Commission agreement created.');}catch(e){setMessage(`Supabase could not create this agreement: ${e.message}`);}}
+  async function updateSubAdmin(e){e.preventDefault();try{const {error}=await supabase.rpc('admin_manage_sub_admin',{p_action:'save',p_user_id:null,p_email:form.email.trim(),p_permissions:form.permissions,p_label:form.sub_admin_label.trim()||null});if(error)throw error;await load();setForm(previous=>({...previous,email:'',sub_admin_label:'',permissions:[]}));setEditingSubAdmin(false);setMessage('Sub-administrator access has been saved.');}catch(e){setMessage(`Supabase could not save sub-administrator access: ${e.message}`);}}
+  async function revokeSubAdmin(){if(!revokeTarget)return;setRevoking(true);try{const {error}=await supabase.rpc('admin_manage_sub_admin',{p_action:'revoke',p_user_id:revokeTarget.id});if(error)throw error;setRows(current=>Array.isArray(current)?current.filter(row=>row.id!==revokeTarget.id):current);setRevokeTarget(null);setMessage('Sub-administrator access was revoked. This account can no longer open admin tools.');}catch(e){setMessage(`Supabase could not revoke access: ${e.message}`);}finally{setRevoking(false);}}
   function editSubAdmin(row){setForm(previous=>({...previous,email:row.email||'',sub_admin_label:row.sub_admin_label||'',permissions:row.permissions||[]}));setEditingSubAdmin(true);window.scrollTo({top:0,behavior:'smooth'});setMessage(`Editing access for ${row.email||row.full_name||'sub-administrator'}.`);}
-  async function saveSetting(e){e.preventDefault();try{let value=JSON.parse(form.value);await api(`/admin/settings/${encodeURIComponent(form.key)}`,{method:'PUT',body:JSON.stringify(value)});await load();setMessage('Setting saved.');}catch(e){setMessage(e.message);}}
-  async function setMarketplaceStatus(nextValue){setMarketplaceSaving(true);setMessage('');try{try{await api('/admin/settings/marketplace_active',{method:'PUT',body:JSON.stringify(nextValue)});}catch{const {error}=await supabase.rpc('set_marketplace_active',{p_active:nextValue});if(error)throw error;}setMarketplaceActive(nextValue);setMessage(nextValue?'Marketplace activated.':'Marketplace paused.');}catch(error){setMessage(error.message);}finally{setMarketplaceSaving(false);}}
+  async function saveSetting(e){e.preventDefault();try{let value=JSON.parse(form.value);const {error}=await supabase.from('platform_settings').upsert({key:form.key,value,updated_at:new Date().toISOString()});if(error)throw error;await load();setMessage('Setting saved.');}catch(e){setMessage(`Supabase could not save this setting: ${e.message}`);}}
+  async function setMarketplaceStatus(nextValue){setMarketplaceSaving(true);setMessage('');try{const {error}=await supabase.rpc('set_marketplace_active',{p_active:nextValue});if(error)throw error;setMarketplaceActive(nextValue);setMessage(nextValue?'Marketplace activated.':'Marketplace paused.');}catch(error){setMessage(`Supabase could not update marketplace status: ${error.message}`);}finally{setMarketplaceSaving(false);}}
 
   function editSetting(row){setForm(previous=>({...previous,key:row.key,value:JSON.stringify(row.value,null,2)}));window.scrollTo({top:0,behavior:'smooth'});}
 
@@ -156,8 +124,8 @@ export default function AdminWorkspace({profile}){
       <label className="admin-category-toggle"><input type="checkbox" checked={Boolean(category.is_active)} disabled={categoryReadOnly||categorySaving===category.id} onChange={event=>updateCategory(category,event.target.checked)}/><span>Active</span></label>
       <Link className="outline small admin-category-preview" to={`/catalogue?category=${encodeURIComponent(category.name)}`}><ExternalLink size={14}/> Preview</Link><button type="button" className="outline small" disabled={categoryReadOnly||categorySaving===category.id} onClick={()=>editCategory(category)}><Pencil size={14}/> Edit</button>
       <button type="button" className="outline small danger admin-category-delete" disabled={categoryReadOnly||categorySaving===category.id} onClick={()=>setCategoryDeleteTarget(category)}><Trash2 size={15}/> Delete</button>
-    </article>)}{!rows.length&&<div className="admin-category-empty"><span><FolderKanban size={24}/></span><b>{categoryLoadState==='loading'?'Loading saved categories?':categoryLoadState==='error'?'Saved categories could not be loaded':'No saved categories'}</b><p>{categoryLoadState==='loading'?'Connecting to the saved category list.':categoryLoadState==='error'?'Check the Supabase and marketplace API connection, then retry.':'There are no category records in this database.'}</p></div>}</div>;
-    if(section==='products')return rows.map(product=><article className="admin-product-row" key={product.id}><div className="admin-product-row-image">{(product.image_url||product.images?.[0])?<img src={product.image_url||product.images[0]} alt=""/>:<span><Package size={20}/></span>}</div><div className="admin-product-row-details"><b>{product.name}</b><small>{categoryLabel(product.category||'Uncategorized',language)} · {product.seller?.full_name||'Seller'}</small><strong>{Number(product.price).toLocaleString()} {product.currency||'XAF'} · Stock {product.quantity}</strong></div><label className="admin-status-field">Listing status<select value={product.status} onChange={async event=>{try{await api(`/admin/products/${product.id}/status`,{method:'PATCH',body:JSON.stringify({status:event.target.value})});load();}catch(e){setMessage(e.message)}}}><option value="draft">Draft</option><option value="pending">Pending</option><option value="active">Active</option><option value="hidden">Hidden</option><option value="removed">Removed</option></select></label></article>);
+    </article>)}{!rows.length&&<div className="admin-category-empty"><span><FolderKanban size={24}/></span><b>{categoryLoadState==='loading'?'Loading saved categories?':categoryLoadState==='error'?'Saved categories could not be loaded':'No saved categories'}</b><p>{categoryLoadState==='loading'?'Connecting to the saved category list.':categoryLoadState==='error'?'Check the Supabase connection and category access policy, then retry.':'There are no category records in this database.'}</p></div>}</div>;
+    if(section==='products')return rows.map(product=><article className="admin-product-row" key={product.id}><div className="admin-product-row-image">{(product.image_url||product.images?.[0])?<img src={product.image_url||product.images[0]} alt=""/>:<span><Package size={20}/></span>}</div><div className="admin-product-row-details"><b>{product.name}</b><small>{categoryLabel(product.category||'Uncategorized',language)} · {product.seller?.full_name||'Seller'}</small><strong>{Number(product.price).toLocaleString()} {product.currency||'XAF'} · Stock {product.quantity}</strong></div><label className="admin-status-field">Listing status<select value={product.status} onChange={async event=>{try{const {error}=await supabase.rpc('admin_set_product_status',{p_product_id:product.id,p_status:event.target.value});if(error)throw error;load();}catch(e){setMessage(`Supabase could not update product status: ${e.message}`)}}}><option value="draft">Draft</option><option value="pending">Pending</option><option value="active">Active</option><option value="hidden">Hidden</option><option value="removed">Removed</option></select></label></article>);
     if(section==='commissions')return rows.map(c=><div className="list-row" key={c.id}><div><b>{Number(c.amount).toLocaleString()} {c.currency}</b><small>{c.seller?.full_name||c.seller_id} · Due {new Date(c.due_at).toLocaleString()}{c.status==='unpaid'&&new Date(c.due_at)<new Date()?' · OVERDUE':''}</small>{(c.payments||[]).map(payment=><small key={payment.id}>Paid {new Date(payment.confirmed_at).toLocaleString()} · {payment.method||'Method not recorded'} · {payment.reference||'No reference'}</small>)}</div>{c.status==='unpaid'?<CommissionPaymentForm commission={c} onPaid={load}/>:<span className="pill">{c.status}</span>}</div>);
     if(section==='sales')return rows.map(sale=><div className="list-row" key={sale.id}><div><b>{Number(sale.sale_amount).toLocaleString()} {sale.currency}</b><small>{sale.buyer_name||'Buyer'} · {new Date(sale.created_at).toLocaleString()}</small></div><span className="pill">{sale.status}</span></div>);
     if(section==='agreements')return rows.map(row=><div className="list-row" key={row.id}><div><b>{row.seller?.full_name||row.seller_id}</b><small>{row.commission_type} · {row.rate}</small></div></div>);

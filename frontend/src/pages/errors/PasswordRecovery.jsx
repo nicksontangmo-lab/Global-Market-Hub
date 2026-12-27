@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { supabase, isSupabaseConfigured } from '../../services/api';
+import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import { usePreferences } from '../../context/PreferencesContext';
 
 const recoveryMarker = 'gmh-password-recovery-authorized';

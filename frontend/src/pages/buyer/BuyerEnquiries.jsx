@@ -1,6 +1,6 @@
 import React from 'react';
 import { useState } from 'react';
-import { api } from '../../services/api';
+import { supabase } from '../../lib/supabase';
 import CameroonPhoneInput, { formatCameroonPhone } from '../../components/common/CameroonPhoneInput';
 
 export default function BuyerEnquiries(){
@@ -9,7 +9,8 @@ export default function BuyerEnquiries(){
   async function submit(event){
     event.preventDefault();
     try{
-      await api('/enquiries',{method:'POST',body:JSON.stringify({...form,buyer_phone:formatCameroonPhone(form.buyer_phone),quantity:Number(form.quantity),product_id:form.product_id||null})});
+      const {error}=await supabase.rpc('submit_marketplace_enquiry',{p_product_id:form.product_id||null,p_buyer_name:form.buyer_name,p_buyer_email:null,p_buyer_phone:formatCameroonPhone(form.buyer_phone),p_quantity:Number(form.quantity),p_message:form.message});
+      if(error)throw error;
       setMessage('Enquiry sent. An administrator will contact you.');
       setForm({buyer_name:'',buyer_phone:'',quantity:1,message:'',product_id:''});
     }catch(error){setMessage(error.message);}

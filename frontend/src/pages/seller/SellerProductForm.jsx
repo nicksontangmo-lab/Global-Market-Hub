@@ -2,7 +2,7 @@ import React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Camera, ImagePlus, Plus, Trash2, Upload } from 'lucide-react';
-import { api, supabase } from '../../services/api';
+import { supabase } from '../../lib/supabase';
 import SellerTabs from '../../components/layout/SellerTabs';
 import { usePreferences } from '../../context/PreferencesContext';
 import { categoryLabel } from '../../services/categoryLabels';
@@ -52,16 +52,16 @@ export default function SellerProductForm({session,profile}){
   const uploadInput=useRef(null);
   const cameraInput=useRef(null);
   useEffect(()=>{
-    api('/categories').then(items=>{if(Array.isArray(items)&&items.length)setCategories(items.map(item=>item.name));}).catch(()=>{});
+    supabase.from('categories').select('name').eq('is_active',true).order('sort_order').order('name').then(({data,error})=>{if(!error&&Array.isArray(data))setCategories(data.map(item=>item.name));});
   },[]);
   useEffect(()=>{
     if(!editing)return;
-    api('/seller/products').then(products=>{
-      const product=products.find(item=>item.id===id);
+    supabase.from('products').select('*').eq('id',id).eq('seller_id',profile.id).maybeSingle().then(({data:product,error})=>{
+      if(error)throw error;
       if(!product)throw new Error('Product not found in your listings.');
       setForm({...blank,...product,price:String(product.price),quantity:String(product.quantity),images:product.images?.length?product.images:(product.image_url?[product.image_url]:[])});
-    }).catch(error=>setMessage(error.message));
-  },[editing,id]);
+    }).catch(error=>setMessage(`Supabase could not load this product: ${error.message}`));
+  },[editing,id,profile.id]);
 
   async function upload(event){
     if(!canManage){setMessage('Your seller account is still under review. You cannot submit or change information until it is approved.');return;}
@@ -98,11 +98,15 @@ export default function SellerProductForm({session,profile}){
   async function submit(event){
     event.preventDefault();if(!canManage)return;setBusy(true);setMessage('');
     try{
-      const payload={...form,price:Number(form.price),quantity:Number(form.quantity),image_url:form.images[0]||null};
-      const saved=await api(editing?`/seller/products/${id}`:'/seller/products',{method:editing?'PATCH':'POST',body:JSON.stringify(payload)});
+      const payload={name:form.name.trim(),category:form.category,description:form.description||'',price:Number(form.price),quantity:Number(form.quantity),currency:form.currency,image_url:form.images[0]||null,images:form.images,is_available:form.is_available??true};
+      const result=editing
+        ? await supabase.from('products').update(payload).eq('id',id).eq('seller_id',profile.id).select().single()
+        : await supabase.rpc('seller_submit_product',{p_product:payload});
+      if(result.error)throw result.error;
+      const saved=result.data;
       setMessage(editing?'Product updated.':'Product submitted for review.');
       if(!editing||saved?.id)navigate('/seller/products');
-    }catch(error){setMessage(error.message);}
+    }catch(error){setMessage(`Supabase could not save this product: ${error.message}`);}
     finally{setBusy(false);}
   }
 

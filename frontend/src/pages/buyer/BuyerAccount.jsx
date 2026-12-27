@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import PrivacyConsent from '../../components/common/PrivacyConsent';
 import { PRIVACY_POLICY_VERSION } from '../../services/policy';
-import { isSupabaseConfigured, supabase } from '../../services/api';
+import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import { usePreferences } from '../../context/PreferencesContext';
 
 export default function Account() {

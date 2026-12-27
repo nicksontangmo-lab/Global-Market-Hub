@@ -1,12 +1,12 @@
 import React from 'react';
 import { useEffect, useState } from 'react';
-import { api } from '../../services/api';
+import { supabase } from '../../lib/supabase';
 
 export default function NotificationList(){
   const [notifications,setNotifications]=useState([]);
-  useEffect(()=>{api('/notifications').then(setNotifications).catch(()=>setNotifications([]));},[]);
+  useEffect(()=>{let current=true;supabase.from('notifications').select('*').order('created_at',{ascending:false}).limit(100).then(({data,error})=>{if(current)setNotifications(error?[]:data||[]);});return()=>{current=false;};},[]);
   async function markRead(notification){
-    await api(`/notifications/${notification.id}/read`,{method:'PATCH'}).catch(()=>null);
+    await supabase.from('notifications').update({is_read:true}).eq('id',notification.id).catch(()=>null);
     setNotifications(rows=>rows.map(row=>row.id===notification.id?{...row,is_read:true}:row));
   }
   if(!notifications.length)return null;

@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Search } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { isSupabaseConfigured } from '../../services/api';
-import { supabase } from '../../utils/supabase';
+import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import ProductCard from '../../components/products/ProductCard';
 import { usePreferences } from '../../context/PreferencesContext';
 import { categoryLabel } from '../../services/categoryLabels';
+import LoadingSpinner from '../../components/common/LoadingSpinner';
 
 export default function Home() {
   const {language}=usePreferences();
@@ -16,6 +16,7 @@ export default function Home() {
   const [page,setPage]=useState(1);
   const [categoryError,setCategoryError]=useState('');
   const [productError,setProductError]=useState('');
+  const [productLoading,setProductLoading]=useState(true);
   const [categories,setCategories]=useState([]);
 
   useEffect(()=>{
@@ -33,7 +34,8 @@ export default function Home() {
 
   useEffect(()=>{
     setPage(1);
-    if(!isSupabaseConfigured)return;
+    setProductLoading(true);
+    if(!isSupabaseConfigured){setProducts([]);setProductError('Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to the frontend environment.');setProductLoading(false);return;}
     let current=true;
     const timer=setTimeout(async()=>{
       try {
@@ -42,9 +44,9 @@ export default function Home() {
         if(search.trim())query=query.ilike('name',`%${search.trim().slice(0,80)}%`);
         const {data,error:queryError}=await query;
         if(queryError)throw queryError;
-        if(current){setProducts(data||[]);setProductError('');}
+        if(current){setProducts(Array.isArray(data)?data:[]);setProductError('');setProductLoading(false);}
       } catch(queryError) {
-        if(current){setProducts([]);setProductError(queryError.message||'Could not load products.');}
+        if(current){setProducts([]);setProductError(`Supabase could not load products: ${queryError.message||'Check the products table, SELECT grant, and row level security policy.'}`);setProductLoading(false);}
       }
     },250);
     return()=>{current=false;clearTimeout(timer);};
@@ -65,7 +67,8 @@ export default function Home() {
       <div className="category-filter"><span className="category-filter-label">Category</span><div className="category-tabs" role="group" aria-label="Search by category"><button type="button" className={!category?'active':''} aria-pressed={!category} onClick={()=>selectCategory('')}>All</button>{categories.map(item=><button key={item} type="button" className={category===item?'active':''} aria-pressed={category===item} onClick={()=>selectCategory(item)}>{categoryLabel(item,language)}</button>)}</div></div>
       {error&&<p className="notice" role="alert">{error}</p>}
       <div className="grid">{visibleProducts.map(product=><ProductCard key={product.id} product={product}/>)}</div>
-      {!products.length&&!error&&<div className="empty">No products are available yet.</div>}
+      {productLoading&&<div className="empty" role="status"><LoadingSpinner label="Loading products..."/></div>}
+      {!productLoading&&!products.length&&!error&&<div className="empty">No products yet.</div>}
       {pageCount>1&&<div className="pagination"><button className="outline" disabled={page===1} onClick={()=>setPage(value=>value-1)}>Previous</button><span>Page {page} of {pageCount}</span><button className="outline" disabled={page===pageCount} onClick={()=>setPage(value=>value+1)}>Next</button></div>}
     </section>
   </main>;

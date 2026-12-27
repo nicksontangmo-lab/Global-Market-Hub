@@ -1,16 +1,16 @@
 import React from 'react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../../services/api';
+import { supabase } from '../../lib/supabase';
 
 export default function BuyerDashboard() {
   const [data, setData] = useState(null);
   const [message, setMessage] = useState('');
 
   useEffect(() => {
-    api('/buyer/dashboard')
-      .then(setData)
-      .catch(error => setMessage(error.message));
+    Promise.all([supabase.from('profiles').select('*').eq('id',session.user.id).single(),supabase.from('enquiries').select('*, product:products(name)').eq('buyer_email',session.user.email).order('created_at',{ascending:false}),supabase.from('sales').select('*, items:sale_items(*)').eq('buyer_email',session.user.email).order('created_at',{ascending:false})])
+      .then(([profile,enquiries,sales])=>{const error=profile.error||enquiries.error||sales.error;if(error)throw error;setData({profile:profile.data,enquiries:enquiries.data||[],sales:sales.data||[]});})
+      .catch(error => setMessage(`Supabase could not load your account: ${error.message}`));
   }, []);
 
   const enquiries = data?.enquiries || [];

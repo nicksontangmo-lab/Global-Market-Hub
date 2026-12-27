@@ -1,7 +1,7 @@
 import React from 'react';
 import { useEffect, useState } from 'react';
 import { BadgeCheck, Building2, UserRound } from 'lucide-react';
-import { api } from '../../services/api';
+import { supabase } from '../../lib/supabase';
 import SellerTabs from '../../components/layout/SellerTabs';
 import CameroonPhoneInput, { formatCameroonPhone } from '../../components/common/CameroonPhoneInput';
 
@@ -10,8 +10,8 @@ export default function SellerProfile({profile}){
   const [form,setForm]=useState({full_name:profile?.full_name||'',phone:profile?.phone||'',business_name:'',business_description:'',address:''});
   const [message,setMessage]=useState('');
   const [busy,setBusy]=useState(false);
-  useEffect(()=>{api('/seller/profile').then(data=>setForm(previous=>({...previous,...data,phone:data.phone||''}))).catch(error=>setMessage(error.message));},[]);
-  async function submit(e){e.preventDefault();if(!canManage)return;setBusy(true);setMessage('');try{await api('/seller/profile',{method:'PATCH',body:JSON.stringify({...form,phone:formatCameroonPhone(form.phone)})});setMessage('Your business profile has been saved.');}catch(e){setMessage(e.message);}finally{setBusy(false);}}
+  useEffect(()=>{let current=true;Promise.all([supabase.from('profiles').select('full_name,email,phone,seller_status').eq('id',profile.id).single(),supabase.from('sellers').select('business_name,business_description,address').eq('id',profile.id).maybeSingle()]).then(([profileResult,sellerResult])=>{if(!current)return;if(profileResult.error||sellerResult.error){setMessage(`Supabase could not load your profile: ${(profileResult.error||sellerResult.error).message}`);return;}setForm(previous=>({...previous,...profileResult.data,...(sellerResult.data||{}),phone:profileResult.data.phone||sellerResult.data?.phone||''}));}).catch(error=>{if(current)setMessage(`Supabase could not load your profile: ${error.message}`);});return()=>{current=false;};},[profile.id]);
+  async function submit(e){e.preventDefault();if(!canManage)return;setBusy(true);setMessage('');try{const phone=formatCameroonPhone(form.phone);const [{error:profileError},{error:sellerError}]=await Promise.all([supabase.from('profiles').update({full_name:form.full_name,phone}).eq('id',profile.id),supabase.from('sellers').update({business_name:form.business_name,business_description:form.business_description,address:form.address,phone}).eq('id',profile.id)]);if(profileError||sellerError)throw profileError||sellerError;setMessage('Your business profile has been saved.');}catch(e){setMessage(`Supabase could not save your profile: ${e.message}`);}finally{setBusy(false);}}
   return <main className="section seller-profile-page"><div className="section-heading"><div><span className="eyebrow">SELLER CENTRE</span><h2>Business profile</h2><p className="muted">Keep your contact and shop details clear for buyers.</p></div><span className="pill"><BadgeCheck size={14}/>{profile?.seller_status||'pending'} seller</span></div><SellerTabs profile={profile}/>
     <div className="seller-profile-summary"><span className="seller-profile-avatar"><Building2 size={23}/></span><div><span className="eyebrow">YOUR STOREFRONT</span><h3>{form.business_name||'Business name'}</h3><p>{form.business_description||'Add a short introduction to help buyers learn about your business.'}</p></div></div>
     <form className="seller-profile-form" onSubmit={submit}>
