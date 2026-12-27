@@ -26,7 +26,7 @@ export default function App() {
     if (!isSupabaseConfigured || !isApiConfigured || pathname.startsWith('/admin')) return;
     const page = pathname.startsWith('/products/') ? '/products'
       : pathname.startsWith('/seller') ? '/seller'
-      : ['/', '/catalogue', '/account', '/cart', '/enquiries'].includes(pathname) ? pathname : '/';
+      : ['/', '/catalogue', '/cart', '/enquiries'].includes(pathname) ? pathname : '/';
     api('/analytics/visit', { method: 'POST', body: JSON.stringify({ page }) }).catch(() => {});
   }, []);
 
@@ -92,7 +92,7 @@ export default function App() {
     // round trip and can leave the user signed in when Auth is unreachable.
     const { error } = await supabase.auth.signOut({ scope: 'local' });
     if (error) throw error;
-    navigate('/account', { replace: true });
+    navigate(['admin', 'sub_admin'].includes(profile?.role) ? '/admin/login' : '/seller/login', { replace: true });
   }
 
   return <CartProvider>

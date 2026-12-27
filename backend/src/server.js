@@ -91,9 +91,15 @@ app.use(express.json({ limit: '1mb' }));
 app.use('/api', rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-8', legacyHeaders: false }));
 
 const api = express.Router();
-const fail = (res, error, status = 500) => res.status(status).json({
-  error: isProduction ? 'Request failed' : (error?.message || 'Request failed')
-});
+const fail = (res, error, status = 500) => {
+  const safeMessage = String(error?.message || 'Request failed').slice(0, 500);
+  console.error('[api] Database operation failed', {
+    status,
+    code: error?.code || null,
+    message: safeMessage.replace(/sb_(?:secret|publishable)_[A-Za-z0-9_-]+/gi, '[redacted]')
+  });
+  return res.status(status).json({ error: isProduction ? 'Request failed' : safeMessage });
+};
 
 const auth = createAuthMiddleware(supabase);
 const optionalAuth = createOptionalAuthMiddleware(supabase);
@@ -533,9 +539,18 @@ api.get('/admin/overview', auth, roles('admin', 'sub_admin'), permission('report
 });
 
 api.get('/admin/sellers', auth, roles('admin', 'sub_admin'), permission('sellers'), async (_req, res) => {
-  const { data, error } = await supabase.from('profiles').select('*, seller:sellers(*)').eq('role', 'seller').order('created_at', { ascending: false });
-  if (error) return fail(res, error);
-  res.json(data);
+  const { data: profiles, error: profileError } = await supabase.from('profiles')
+    .select('id,full_name,email,phone,role,seller_status,created_at')
+    .eq('role', 'seller').order('created_at', { ascending: false });
+  if (profileError) return fail(res, profileError);
+  if (!profiles?.length) return res.json([]);
+
+  const { data: sellerRows, error: sellerError } = await supabase.from('sellers')
+    .select('id,business_name,business_description,address,phone,approval_status,created_at')
+    .in('id', profiles.map(profile => profile.id));
+  if (sellerError) return fail(res, sellerError);
+  const sellerById = new Map((sellerRows || []).map(seller => [seller.id, seller]));
+  res.json(profiles.map(profile => ({ ...profile, seller: sellerById.get(profile.id) || null })));
 });
 
 api.patch('/admin/sellers/:id/status', auth, roles('admin', 'sub_admin'), permission('sellers'), async (req, res) => {
@@ -657,12 +672,21 @@ api.post('/admin/sales', auth, roles('admin', 'sub_admin'), permission('sales'),
 
 api.get('/admin/sales/options', auth, roles('admin', 'sub_admin'), permission('sales'), async (_req, res) => {
   const [sellers, products] = await Promise.all([
-    supabase.from('profiles').select('id,full_name,email,seller_status,seller:sellers(business_name)').eq('role', 'seller').eq('seller_status', 'active'),
+    supabase.from('profiles').select('id,full_name,email,seller_status').eq('role', 'seller').eq('seller_status', 'active'),
     supabase.from('products').select('id,seller_id,name,price,currency,quantity').eq('status', 'active').eq('is_available', true).gt('quantity', 0).order('name')
   ]);
   if (sellers.error) return fail(res, sellers.error);
   if (products.error) return fail(res, products.error);
-  res.json({ sellers: sellers.data || [], products: products.data || [] });
+  const sellerIds = (sellers.data || []).map(seller => seller.id);
+  const { data: businessRows, error: businessError } = sellerIds.length
+    ? await supabase.from('sellers').select('id,business_name').in('id', sellerIds)
+    : { data: [], error: null };
+  if (businessError) return fail(res, businessError);
+  const businessById = new Map((businessRows || []).map(seller => [seller.id, seller]));
+  res.json({
+    sellers: (sellers.data || []).map(seller => ({ ...seller, seller: businessById.get(seller.id) || null })),
+    products: products.data || []
+  });
 });
 
 api.get('/admin/sales', auth, roles('admin', 'sub_admin'), permission('sales'), async (_req, res) => {
@@ -672,9 +696,38 @@ api.get('/admin/sales', auth, roles('admin', 'sub_admin'), permission('sales'), 
 });
 
 api.get('/admin/commissions', auth, roles('admin', 'sub_admin'), permission('commissions'), async (_req, res) => {
-  const { data, error } = await supabase.from('commissions').select('*, seller:profiles(full_name,email), sale:sales(*), payments:commission_payments(*)').order('due_at');
-  if (error) return fail(res, error);
-  res.json(data);
+  const { data: commissions, error: commissionError } = await supabase.from('commissions')
+    .select('*').order('due_at');
+  if (commissionError) return fail(res, commissionError);
+  if (!commissions?.length) return res.json([]);
+
+  const commissionIds = commissions.map(row => row.id);
+  const sellerIds = [...new Set(commissions.map(row => row.seller_id).filter(Boolean))];
+  const saleIds = [...new Set(commissions.map(row => row.sale_id).filter(Boolean))];
+  const [sellers, sales, payments] = await Promise.all([
+    sellerIds.length
+      ? supabase.from('profiles').select('id,full_name,email').in('id', sellerIds)
+      : Promise.resolve({ data: [], error: null }),
+    saleIds.length
+      ? supabase.from('sales').select('*').in('id', saleIds)
+      : Promise.resolve({ data: [], error: null }),
+    supabase.from('commission_payments').select('*').in('commission_id', commissionIds).order('confirmed_at', { ascending: false })
+  ]);
+  for (const result of [sellers, sales, payments]) if (result.error) return fail(res, result.error);
+  const sellerById = new Map((sellers.data || []).map(row => [row.id, row]));
+  const saleById = new Map((sales.data || []).map(row => [row.id, row]));
+  const paymentsByCommission = new Map();
+  for (const payment of payments.data || []) {
+    const rows = paymentsByCommission.get(payment.commission_id) || [];
+    rows.push(payment);
+    paymentsByCommission.set(payment.commission_id, rows);
+  }
+  res.json(commissions.map(commission => ({
+    ...commission,
+    seller: sellerById.get(commission.seller_id) || null,
+    sale: saleById.get(commission.sale_id) || null,
+    payments: paymentsByCommission.get(commission.id) || []
+  })));
 });
 
 api.patch('/admin/commissions/:id/paid', auth, roles('admin', 'sub_admin'), permission('commissions'), async (req, res) => {
@@ -793,9 +846,17 @@ api.put('/admin/settings/:key', auth, roles('admin'), async (req, res) => {
 });
 
 api.get('/admin/agreements', auth, roles('admin', 'sub_admin'), permission('commissions'), async (_req, res) => {
-  const { data, error } = await supabase.from('commission_agreements').select('*, seller:profiles(full_name,email)').order('created_at', { ascending: false });
-  if (error) return fail(res, error);
-  res.json(data);
+  const { data: agreements, error: agreementError } = await supabase.from('commission_agreements')
+    .select('*').order('created_at', { ascending: false });
+  if (agreementError) return fail(res, agreementError);
+  if (!agreements?.length) return res.json([]);
+  const sellerIds = [...new Set(agreements.map(row => row.seller_id).filter(Boolean))];
+  const { data: sellers, error: sellerError } = sellerIds.length
+    ? await supabase.from('profiles').select('id,full_name,email').in('id', sellerIds)
+    : { data: [], error: null };
+  if (sellerError) return fail(res, sellerError);
+  const sellerById = new Map((sellers || []).map(row => [row.id, row]));
+  res.json(agreements.map(row => ({ ...row, seller: sellerById.get(row.seller_id) || null })));
 });
 
 api.get('/admin/sub-admins', auth, roles('admin'), async (_req, res) => {

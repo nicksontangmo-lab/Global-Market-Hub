@@ -1,12 +1,10 @@
 import React, { Suspense, lazy } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from '../components/common/ProtectedRoute';
 import LoadingSpinner from '../components/common/LoadingSpinner';
 const Catalogue=lazy(()=>import('../pages/buyer/Catalogue'));
 const ProductDetails=lazy(()=>import('../pages/buyer/ProductDetails'));
 const BuyerEnquiries=lazy(()=>import('../pages/buyer/BuyerEnquiries'));
-const BuyerAccount=lazy(()=>import('../pages/buyer/BuyerAccount'));
-const BuyerDashboard=lazy(()=>import('../pages/buyer/BuyerDashboard'));
 const Cart=lazy(()=>import('../pages/buyer/Cart'));
 const RoleAuth=lazy(()=>import('../shared/RoleAuth'));
 const SellerProducts=lazy(()=>import('../pages/seller/SellerProducts'));
@@ -32,7 +30,7 @@ export default function AppRoutes({ session, profile }) {
     <Route path="/" element={<Catalogue/>}/>
     <Route path="/catalogue" element={<Catalogue/>}/>
     <Route path="/products/:id" element={<ProductDetails/>}/>
-    <Route path="/account" element={<BuyerAccount/>}/>
+    <Route path="/account" element={<Navigate to="/seller/login" replace/>}/>
     <Route path="/forgot-password" element={<PasswordRecovery/>}/>
     <Route path="/reset-password" element={<PasswordRecovery reset/>}/>
     <Route path="/privacy" element={<PrivacyPolicy/>}/>
@@ -40,7 +38,7 @@ export default function AppRoutes({ session, profile }) {
     <Route path="/how-it-works" element={<HowItWorks/>}/>
     <Route path="/enquiries" element={<BuyerEnquiries/>}/>
     <Route path="/cart" element={<Cart session={session}/>}/>
-    <Route path="/buyer" element={<ProtectedRoute session={session} profile={profile} allowedRoles={['buyer']}><BuyerDashboard/></ProtectedRoute>}/>
+    <Route path="/buyer" element={<Navigate to="/catalogue" replace/>}/>
     <Route path="/seller/login" element={<RoleAuth role="seller"/>}/>
     <Route path="/seller/register" element={<RoleAuth role="seller" register/>}/>
     <Route path="/admin/login" element={<RoleAuth role="admin"/>}/>

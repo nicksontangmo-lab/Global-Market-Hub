@@ -10,7 +10,7 @@ const pageNames = {
   '/': ['Home', 'Accueil'],
   '/catalogue': ['Catalogue', 'Catalogue'],
   '/products': ['Product pages', 'Produits'],
-  '/account': ['Accounts', 'Comptes'],
+  '/account': ['Seller sign-in', 'Connexion vendeur'],
   '/cart': ['Cart', 'Panier'],
   '/enquiries': ['Enquiries', 'Demandes'],
   '/seller': ['Seller area', 'Espace vendeur']
@@ -69,6 +69,7 @@ function TrafficPanel({ visits, language }) {
 
 export default function AdminDashboard({ profile }) {
   const { language } = usePreferences();
+  const fr = language === 'fr';
   const [data, setData] = useState(null);
   const [products, setProducts] = useState([]);
   const [workspaceCounts, setWorkspaceCounts] = useState([]);
@@ -128,7 +129,7 @@ export default function AdminDashboard({ profile }) {
         {(data || canProducts || workspaceCounts.length > 0) && <div className="stats">{(data
           ? [['Sellers', data.sellerCount], ['Products', data.productCount], ['Unpaid commissions', data.unpaidCommissionCount], ['New enquiries', data.newEnquiryCount], ['Confirmed sales', data.salesCount], ['Sales value', Number(data.salesTotal).toLocaleString()]]
           : [...(canProducts ? [['Products', products.length]] : []), ...workspaceCounts.map(result => [result.value.label, result.value.count])]).map(([label, value]) => <div className="stat" key={label}><small>{label}</small><strong>{value}</strong></div>)}</div>}
-        {can('sellers')&&data?.pendingSellerCount>0&&<section className="panel seller-approval-callout"><div><span className="eyebrow">SELLER APPLICATIONS</span><h2>{data.pendingSellerCount} seller {data.pendingSellerCount===1?'application':'applications'} waiting for review</h2><p className="muted">Review the applicant’s contact and business profile, then approve or reject seller access.</p></div><Link className="button" to="/admin/sellers">Review applications <ArrowUpRight size={16}/></Link></section>}
+        {can('sellers')&&data?.pendingSellerCount>0&&<section className="panel seller-approval-callout"><div><span className="eyebrow">{fr?'DEMANDES DE VENDEURS':'SELLER APPLICATIONS'}</span><h2>{fr?`${data.pendingSellerCount} demande${data.pendingSellerCount===1?'':'s'} vendeur en attente d’examen`:`${data.pendingSellerCount} seller ${data.pendingSellerCount===1?'application':'applications'} waiting for review`}</h2><p className="muted">{fr?'Examinez les coordonnées et le profil de l’entreprise, puis approuvez ou refusez l’accès vendeur.':'Review the applicant’s contact and business profile, then approve or reject seller access.'}</p></div><Link className="button" to="/admin/sellers">{fr?'Examiner les demandes':'Review applications'} <ArrowUpRight size={16}/></Link></section>}
         {isAdmin && <section className="panel admin-orders-panel"><div className="admin-product-overview-heading"><div><span className="eyebrow">BUYER REQUESTS</span><h2>Recent order details</h2></div><Link className="outline small" to="/admin/enquiries">Open order inbox <ArrowUpRight size={15}/></Link></div>{(data?.recentOrders||[]).map(order=><article className="admin-order-card" key={order.id}><div><b>{order.buyer_name} · {order.product?.name||'Product unavailable'}</b><small>Quantity: {order.quantity} · {new Date(order.created_at).toLocaleString()} · {order.status}</small><p>{order.message}</p></div>{order.buyer_phone?<a className="button small" href={`https://wa.me/${String(order.buyer_phone).replace(/\D/g,'')}`} target="_blank" rel="noopener noreferrer">WhatsApp {order.buyer_phone}</a>:<span className="muted">No WhatsApp number</span>}</article>)}{!data?.recentOrders?.length&&<p className="muted">No recent order requests.</p>}</section>}
         {canReports && data?.visits && <TrafficPanel visits={data.visits} language={language}/ >}
         {canProducts && <section className="panel admin-product-overview">

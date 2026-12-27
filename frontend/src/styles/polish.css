@@ -3165,6 +3165,8 @@ html[data-mode="dark"] .cart-quantity-step { background:var(--surface); color:va
 /* Seller and enquiry operations */
 .admin-seller-stats,
 .admin-enquiry-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.admin-load-error { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin:14px 0; padding:12px 14px; border:1px solid color-mix(in srgb,var(--danger) 24%,var(--line)); border-radius:11px; background:color-mix(in srgb,var(--danger) 7%,var(--surface)); color:var(--ink); overflow-wrap:anywhere; }
+.admin-load-state { margin:16px 0; color:var(--muted); }
 .admin-seller-panel,
 .admin-enquiry-panel { padding: 22px; }
 .admin-records-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:16px; }
@@ -3244,6 +3246,8 @@ html[data-mode="dark"] .confirm-dialog { background:var(--surface); color:var(--
 html[data-mode="dark"] .preference-select { background:var(--surface); color:var(--ink); border-color:var(--line); }
 
 @media (max-width: 760px) {
+  .admin-load-error { align-items:stretch; flex-direction:column; }
+  .admin-load-error > button { width:100%; min-height:42px; }
   .admin-records-heading { align-items:stretch; flex-direction:column; }
   .admin-seller-tools { flex-wrap:wrap; }
   .admin-search { min-width:0; flex:1 1 220px; }
@@ -3251,6 +3255,16 @@ html[data-mode="dark"] .preference-select { background:var(--surface); color:var
   .admin-seller-row .row-actions { grid-column:1/-1; justify-content:flex-start; }
   .admin-enquiry-actions { align-items:flex-start; flex-wrap:wrap; }
   .admin-seller-stats,.admin-enquiry-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+
+@media (max-width: 420px) {
+  .admin-seller-panel,.admin-enquiry-panel { padding:15px; }
+  .admin-seller-tools > select { width:100%; min-height:42px; }
+  .admin-seller-row { gap:10px; }
+  .admin-seller-row .row-actions > button { min-height:40px; }
+  .admin-workspace .list-row { gap:10px; overflow-wrap:anywhere; }
+  .admin-workspace .list-row > div { min-width:0; max-width:100%; }
+  .payment-form { width:100%; max-width:none; }
 }
 
 .preference-controls {

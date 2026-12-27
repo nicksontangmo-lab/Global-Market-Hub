@@ -162,7 +162,6 @@ export default function Cart({ session }) {
           {error && <p className="notice" role="alert">{error}</p>}
           <p className="muted">Submitting creates enquiries for the products in your cart. It does not charge you or reserve stock.</p>
           <button className="button full" disabled={busy}>{busy ? 'Submitting request...' : 'Submit order request'}</button>
-          {!session && <p className="cart-account-links">Already have an account? <Link to="/account">Sign in</Link><span aria-hidden="true"> · </span><Link to="/account?mode=register">Create a buyer account</Link></p>}
         </form>
       </div>
     </main>

@@ -137,9 +137,8 @@ export default function PasswordRecovery({ reset = false }) {
     {!completed && message && <p className="notice" role="status">{message}</p>}
     {!completed && (!reset || authorized) && <button className="button full" disabled={busy}>{busy ? (fr ? 'Patientez…' : 'Please wait…') : reset ? (fr ? 'Mettre à jour le mot de passe' : 'Update password') : (fr ? 'Envoyer le lien' : 'Send reset link')}</button>}
     {completed ? <nav className="recovery-signin-links" aria-label={fr ? 'Options de connexion' : 'Sign in options'}>
-      <Link to="/account">{fr ? 'Acheteur' : 'Buyer'}</Link>{' · '}
       <Link to="/seller/login">{fr ? 'Vendeur' : 'Seller'}</Link>{' · '}
       <Link to="/admin/login">{fr ? 'Administration' : 'Admin'}</Link>
-    </nav> : <Link className="auth-return" to="/account">{fr ? 'Retour à la connexion' : 'Back to sign in'}</Link>}
+    </nav> : <Link className="auth-return" to="/seller/login">{fr ? 'Retour à la connexion vendeur' : 'Back to seller sign in'}</Link>}
   </form></main>;
 }

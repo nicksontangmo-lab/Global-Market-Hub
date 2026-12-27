@@ -224,6 +224,57 @@ const remainingFrenchTranslations=Object.freeze({
   "Business:":"Entreprise :","Joined":"Inscrit le","Location:":"Localisation :","Lowercase letters and numbers separated by hyphens.":"Minuscules et chiffres séparés par des tirets.","MARKETPLACE SETUP":"CONFIGURATION DE LA MARKETPLACE","No WhatsApp number":"Aucun numéro WhatsApp","Recent order details":"Détails des commandes récentes","Enter an international number with country code, such as +237612345678.":"Saisissez un numéro international avec indicatif du pays, par exemple +237612345678.","categories · lower positions appear first.":"catégories · les positions inférieures apparaissent en premier.","e.g. Home & Living":"ex. : Maison et décoration","home-living":"maison-decoration","This category will be removed from your product listings and marketplace. It will also be removed from buyers’ carts the next time they open them. This action cannot be undone.":"Cette catégorie sera retirée de vos annonces et de la marketplace, ainsi que des paniers des acheteurs à leur prochaine ouverture. Cette action est irréversible.","· WhatsApp":"· WhatsApp","· Deadline:":"· Échéance :","· Ref:":"· Réf. :","· Stock":"· Stock","Application received. Confirm your email, then sign in to browse your seller dashboard while an admin reviews your business.":"Demande reçue. Confirmez votre e-mail, puis connectez-vous pour consulter votre tableau de bord pendant l’examen de votre entreprise.","This account is not authorized to use this sign-in.":"Ce compte n’est pas autorisé à utiliser cette connexion."
 });
 
+const workflowFrenchTranslations=Object.freeze({
+  "All sellers":"Tous les vendeurs",
+  "Accounts":"Comptes",
+  "Seller accounts":"Comptes vendeurs",
+  "Pending review":"En attente d’examen",
+  "Unknown":"Inconnu",
+  "Loading…":"Chargement…",
+  "Loading seller applications…":"Chargement des demandes vendeur…",
+  "Retry":"Réessayer",
+  "Search sellers":"Rechercher des vendeurs",
+  "Search name, business, email":"Rechercher un nom, une entreprise ou un e-mail",
+  "Filter sellers by status":"Filtrer les vendeurs par statut",
+  "No sellers match these filters":"Aucun vendeur ne correspond à ces filtres",
+  "Try another name or status.":"Essayez un autre nom ou statut.",
+  "Name not provided":"Nom non renseigné",
+  "Seller account":"Compte vendeur",
+  "Business:":"Activité :",
+  "Location:":"Lieu :",
+  "Hide seller":"Masquer le vendeur",
+  "Restore seller":"Réactiver le vendeur",
+  "Remove seller":"Supprimer le vendeur",
+  "Seller access removed. Their listings are no longer available to buyers; sales history is retained.":"L’accès vendeur a été supprimé. Les annonces sont retirées et l’historique des ventes est conservé.",
+  "Remove seller access?":"Supprimer l’accès vendeur ?",
+  "Commission management":"Gestion des commissions",
+  "Commission agreements":"Accords de commission",
+  "Create agreement":"Créer un accord",
+  "Seller profile UUID":"Identifiant UUID du profil vendeur",
+  "Percentage rate":"Taux en pourcentage",
+  "Fixed amount":"Montant fixe",
+  "Confirm payment":"Confirmer le paiement",
+  "Payment method":"Mode de paiement",
+  "Receipt/reference":"Reçu/référence",
+  "Save payment":"Enregistrer le paiement",
+  "No commission obligations yet.":"Aucune commission due pour le moment.",
+  "No commissions recorded.":"Aucune commission enregistrée.",
+  "Method not recorded":"Mode non renseigné",
+  "No reference":"Aucune référence",
+  "Due":"Échéance",
+  "OVERDUE":"EN RETARD",
+  "Request failed":"La requête a échoué.",
+  "The marketplace API returned an error.":"L’API de la marketplace a renvoyé une erreur.",
+  "Grant administrative access to a trusted existing account. Seller profiles remain separate from administration access.":"Accordez des droits d’administration à un compte existant de confiance. Les profils vendeurs restent séparés des accès d’administration.",
+  "Do buyers need an account?":"Les acheteurs doivent-ils créer un compte ?",
+  "How do sellers reset a password?":"Comment un vendeur réinitialise-t-il son mot de passe ?",
+  "Why do sellers need to confirm an email?":"Pourquoi les vendeurs doivent-ils confirmer leur adresse e-mail ?",
+  "Seller account details such as your name, email address, and sign-in information.":"Informations du compte vendeur, notamment votre nom, votre adresse e-mail et vos données de connexion.",
+  "To create and secure seller accounts and provide marketplace features.":"Créer et sécuriser les comptes vendeurs et fournir les fonctions de la marketplace.",
+  "Buyers can browse the marketplace and send requests without an account. Only sellers have sign-in accounts.":"Les acheteurs peuvent consulter la marketplace et envoyer des demandes sans créer de compte. Seuls les vendeurs ont un compte de connexion.",
+  "Sellers can update profile details available in their accounts.":"Les vendeurs peuvent mettre à jour les informations de profil de leur compte."
+});
+
 function readPreference(key,fallback,choices){
   try{const value=localStorage.getItem(key);return choices.includes(value)?value:fallback;}catch{return fallback;}
 }
@@ -235,7 +286,7 @@ export function PreferencesProvider({children}){
   useEffect(()=>{
     function translatedText(original){
       const trimmed=original.trim();
-      const translated=language==='fr'?(extendedTranslations[trimmed]||uiTranslations[trimmed]||completeFrenchTranslations[trimmed]||remainingFrenchTranslations[trimmed]||trimmed):trimmed;
+      const translated=language==='fr'?(workflowFrenchTranslations[trimmed]||extendedTranslations[trimmed]||uiTranslations[trimmed]||completeFrenchTranslations[trimmed]||remainingFrenchTranslations[trimmed]||trimmed):trimmed;
       return original.replace(trimmed,translated);
     }
     function translateNode(node){
