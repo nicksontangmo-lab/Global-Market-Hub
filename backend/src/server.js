@@ -484,7 +484,8 @@ api.get('/seller/enquiries', auth, roles('seller'), async (req, res) => {
   res.json((data || []).map(({ buyer_phone, buyer_email, ...enquiry }) => enquiry));
 });
 
-api.get('/admin/overview', auth, roles('admin', 'sub_admin'), permission('reports'), async (_req, res) => {
+api.get('/admin/overview', auth, roles('admin', 'sub_admin'), permission('reports'), async (req, res) => {
+  const isPrimaryAdmin = req.profile.role === 'admin';
   const [sellers, pendingSellers, products, commissions, enquiries, sales, visits, pages, recentOrders] = await Promise.all([
     supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'seller'),
     supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'seller').eq('seller_status', 'pending'),
@@ -494,7 +495,11 @@ api.get('/admin/overview', auth, roles('admin', 'sub_admin'), permission('report
     supabase.from('sales').select('sale_amount', { count: 'exact' }).eq('status', 'confirmed'),
     supabase.from('site_visit_daily').select('visit_date,visit_count').order('visit_date', { ascending: false }),
     supabase.from('site_page_daily').select('page,visit_count').order('visit_date', { ascending: false }),
-    supabase.from('enquiries').select('id,buyer_name,buyer_phone,quantity,message,status,created_at,product:products(name)').order('created_at', { ascending: false }).limit(8)
+    // Buyer contact details belong only in the primary admin's order inbox.
+    // The reports permission grants aggregate metrics, not access to PII.
+    isPrimaryAdmin
+      ? supabase.from('enquiries').select('id,buyer_name,buyer_phone,quantity,message,status,created_at,product:products(name)').order('created_at', { ascending: false }).limit(8)
+      : Promise.resolve({ data: [], error: null })
   ]);
   for (const result of [sellers, pendingSellers, products, commissions, enquiries, sales, visits, pages, recentOrders]) {
     if (result.error) return fail(res, result.error);
@@ -819,6 +824,7 @@ api.post('/admin/sub-admins', auth, roles('admin'), async (req, res) => {
   if(lookupError)return fail(res,lookupError);
   if(!account)return res.status(404).json({error:'No registered account was found. Ask them to create an account first.'});
   if(account.role==='admin')return res.status(409).json({error:'The primary administrator account cannot be changed into a sub-administrator.'});
+  if(account.role==='seller')return res.status(409).json({error:'Seller accounts cannot be changed into sub-administrators. Use a separate buyer account so seller access and listings remain intact.'});
   const userId=account.id;
   const { data, error } = await supabase.from('profiles').update({ role: 'sub_admin', permissions: parsed.data.permissions || [], sub_admin_label: parsed.data.sub_admin_label || null }).eq('id', userId).select('id,full_name,email,phone,permissions,created_at,sub_admin_label').single();
   if (error) return fail(res, error);

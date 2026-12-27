@@ -8,6 +8,14 @@
 - The API's allowed frontend origin is configured as `https://global-market-hub-iota.vercel.app`.
 - Both projects were redeployed after these values were corrected. Confirm current deployments in Vercel before a future release.
 
+## Safe production updates
+
+- Keep the current production deployments serving traffic while a change is built. Use a Vercel preview deployment to inspect frontend changes before promoting them.
+- The repository's GitHub quality workflow builds the frontend and runs the API checks on pull requests and pushes to `main`. Do not promote a release with a failed check.
+- For changes that need database columns or functions, add the compatible database change first, deploy the API, then deploy the frontend. Keep old and new application versions compatible during the rollout.
+- Use additive database changes first. Delay renames, drops, and other breaking cleanup until the deployed code no longer uses the old schema and a verified backup exists.
+- Do not stop or replace the current production service manually during an update. If the new deployment fails its preview or health check, leave the current production deployment active and fix the candidate release.
+
 ## Supabase setup
 
 The production database was audited: 14 application tables were present, row level security was enabled on all audited tables, database functions were present, and the `product-images` bucket existed. Migration 021's public catalogue eligibility policy was applied and verified. On 2026-12-26, migrations 022 and 023 ran successfully in the production SQL Editor, and migration 024's grants were applied to fix server access. A verification query found no public tables missing `SELECT`, `INSERT`, `UPDATE`, or `DELETE` for `service_role`. The Supabase migration ledger table is absent, so the database still cannot establish a trustworthy applied-through migration number. Do not blindly replay migrations 001 through 021; compare the live schema and apply only migrations confirmed missing through the project's controlled process.
