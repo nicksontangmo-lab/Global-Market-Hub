@@ -12,8 +12,12 @@ export default function AdminSales({create=false,profile}){
   const [products,setProducts]=useState([]);
   const [message,setMessage]=useState('');
   const [isSubmitting,setIsSubmitting]=useState(false);
+  const [saleConfirmOpen,setSaleConfirmOpen]=useState(false);
   const [form,setForm]=useState({seller_id:'',buyer_name:'',buyer_email:'',currency:'XAF',items:[{product_id:'',quantity:1}]});
   const sellerProducts=useMemo(()=>products.filter(product=>product.seller_id===form.seller_id&&product.status==='active'),[products,form.seller_id]);
+  const selectedProducts=form.items.map(item=>products.find(product=>product.id===item.product_id)).filter(Boolean);
+  const currency=selectedProducts[0]?.currency||'XAF';
+  const estimatedTotal=form.items.reduce((total,item)=>{const product=products.find(row=>row.id===item.product_id);return total+(product?Number(product.price)*Number(item.quantity||0):0);},0);
 
   useEffect(()=>{
     async function load(){
@@ -62,11 +66,21 @@ export default function AdminSales({create=false,profile}){
       if(invalidItem)throw new Error('Check product quantities and seller assignments.');
       const currency=selectedProducts[0].currency||'XAF';
       if(selectedProducts.some(product=>(product.currency||'XAF')!==currency))throw new Error('A sale must use products with the same currency.');
-      const enquiryId=searchParams.get('enquiry_id');
-      setIsSubmitting(true);
+      setSaleConfirmOpen(true);
+    }catch(error){setMessage(`Supabase could not save or load the sale: ${error.message}`);}
+  }
+  async function recordSale(){
+    if(isSubmitting)return;
+    const enquiryId=searchParams.get('enquiry_id');
+    const currentProducts=form.items.map(item=>products.find(product=>product.id===item.product_id));
+    if(currentProducts.some(product=>!product)){setMessage('Choose an active product for every sale item.');setSaleConfirmOpen(false);return;}
+    const currentCurrency=currentProducts[0].currency||'XAF';
+    setIsSubmitting(true);
+    setSaleConfirmOpen(false);
+    try{
       const {data:actorData,error:actorError}=await supabase.auth.getUser();if(actorError)throw actorError;
-      const {data:result,error}=await supabase.rpc('record_marketplace_sale',{p_seller_id:form.seller_id,p_enquiry_id:enquiryId||null,p_buyer_name:form.buyer_name||null,p_buyer_email:form.buyer_email||null,p_currency:currency,p_items:form.items.map(item=>({product_id:item.product_id,quantity:Number(item.quantity)})),p_actor_id:actorData.user.id});if(error)throw error;
-      setMessage(`Sale recorded. Commission ${Number(result.commission_amount).toLocaleString()} ${currency} is due ${new Date(result.due_at).toLocaleString()}.`);
+      const {data:result,error}=await supabase.rpc('record_marketplace_sale',{p_seller_id:form.seller_id,p_enquiry_id:enquiryId||null,p_buyer_name:form.buyer_name||null,p_buyer_email:form.buyer_email||null,p_currency:currentCurrency,p_items:form.items.map(item=>({product_id:item.product_id,quantity:Number(item.quantity)})),p_actor_id:actorData.user.id});if(error)throw error;
+      setMessage(`Sale recorded. Commission ${Number(result.commission_amount).toLocaleString()} ${currentCurrency} is due ${new Date(result.due_at).toLocaleString()}.`);
       const [nextSales,nextProducts]=await Promise.all([supabase.from('sales').select('*, items:sale_items(*), commission:commissions(*)').order('created_at',{ascending:false}),supabase.from('products').select('id,seller_id,name,price,currency,quantity,status').eq('status','active').eq('is_available',true).gt('quantity',0).order('name')]);
       if(nextSales.error||nextProducts.error)throw nextSales.error||nextProducts.error;
       setSales(nextSales.data||[]);setProducts(nextProducts.data||[]);
@@ -88,6 +102,7 @@ export default function AdminSales({create=false,profile}){
       <p className="muted">Prices, inventory, commission and the 48-hour payment deadline are verified and calculated by the server.</p>
       <button className="button" disabled={isSubmitting}>{isSubmitting?'Recording...':'Record sale'}</button>
     </form>
+    {saleConfirmOpen&&<div className="confirm-backdrop" onMouseDown={event=>{if(event.target===event.currentTarget&&!isSubmitting)setSaleConfirmOpen(false);}}><section className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="record-sale-confirm-title" aria-describedby="record-sale-confirm-copy"><h2 id="record-sale-confirm-title">Record this sale?</h2><p id="record-sale-confirm-copy">This records a sale for <strong>{form.buyer_name||'this buyer'}</strong> totaling <strong>{estimatedTotal.toLocaleString()} {currency}</strong>, updates product inventory, and creates the commission obligation.</p><div className="confirm-actions"><button type="button" className="outline" disabled={isSubmitting} onClick={()=>setSaleConfirmOpen(false)}>Cancel</button><button type="button" className="button" disabled={isSubmitting} onClick={recordSale}>{isSubmitting?'Recording…':'Confirm and record sale'}</button></div></section></div>}
   </main>;
 
   return <main className="section"><div className="section-heading"><h2>Sales management</h2><Link className="button" to="/admin/sales/new">Record sale</Link></div><AdminTabs profile={profile}/>{message&&<p className="notice">{message}</p>}<div className="panel">{sales.map(sale=><div className="list-row" key={sale.id}><div><b>{Number(sale.sale_amount).toLocaleString()} {sale.currency}</b><small>{sale.buyer_name||'Buyer'} · {new Date(sale.created_at).toLocaleString()} · {sale.items?.length||0} item(s)</small></div><span className="pill">{sale.status}</span></div>)}{!sales.length&&!message&&<p className="muted">No sales recorded.</p>}</div></main>;

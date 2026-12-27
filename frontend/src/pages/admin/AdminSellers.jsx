@@ -17,19 +17,17 @@ export default function AdminSellers({ profile }) {
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
-  const [target, setTarget] = useState(null);
+  const [actionTarget, setActionTarget] = useState(null);
   const [busy, setBusy] = useState(false);
 
   async function load() {
     setLoading(true);
     try {
-      const {data:profiles,error:profileError}=await supabase.from('profiles').select('id,full_name,email,phone,role,seller_status,created_at').eq('role','seller').order('created_at',{ascending:false});
-      if(profileError)throw profileError;
-      const ids=(profiles||[]).map(row=>row.id);
-      const {data:sellerRows,error:sellerError}=ids.length?await supabase.from('sellers').select('id,business_name,business_description,address,phone,approval_status,created_at').in('id',ids):{data:[],error:null};
-      if(sellerError)throw sellerError;
-      const sellersById=new Map((sellerRows||[]).map(row=>[row.id,row]));
-      setSellers((profiles||[]).map(row=>({...row,seller:sellersById.get(row.id)||null})));
+      const { data: profiles, error: profileError } = await supabase.from('profiles')
+        .select('id,full_name,email,phone,role,seller_status,created_at,seller:sellers(id,business_name,business_description,address,phone,approval_status,marketplace_visible,created_at)')
+        .eq('role', 'seller').order('created_at', { ascending: false });
+      if (profileError) throw profileError;
+      setSellers((profiles || []).map(row => ({ ...row, seller: Array.isArray(row.seller) ? row.seller[0] || null : row.seller || null })));
       setMessage('');
     } catch (error) {
       setMessage(`Supabase could not load seller applications: ${error.message}`);
@@ -39,27 +37,25 @@ export default function AdminSellers({ profile }) {
   }
   useEffect(() => { load(); }, []);
 
-  async function changeStatus(seller, status) {
+  async function performAction() {
+    if (!actionTarget) return;
     setBusy(true);
     setMessage('');
     try {
-      const {error}=await supabase.rpc('admin_set_seller_status',{p_user_id:seller.id,p_status:status,p_remove:false});if(error)throw error;
+      const { seller, kind, value } = actionTarget;
+      const result = kind === 'visibility'
+        ? await supabase.rpc('admin_set_seller_visibility', { p_user_id: seller.id, p_visible: value })
+        : await supabase.rpc('admin_set_seller_status', {
+          p_user_id: seller.id,
+          p_status: kind === 'remove' ? 'rejected' : value,
+          p_remove: kind === 'remove'
+        });
+      if (result.error) throw result.error;
+      setActionTarget(null);
       await load();
-    } catch (error) {
-      setMessage(error.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function removeSeller() {
-    if (!target) return;
-    setBusy(true);
-    try {
-      const {error}=await supabase.rpc('admin_set_seller_status',{p_user_id:target.id,p_status:'rejected',p_remove:true});if(error)throw error;
-      setTarget(null);
-      await load();
-      setMessage(fr ? 'L’accès vendeur a été supprimé. Les annonces sont retirées et l’historique des ventes est conservé.' : 'Seller access removed. Their listings are no longer available to buyers; sales history is retained.');
+      if (kind === 'remove') setMessage(fr
+        ? 'L’accès vendeur a été supprimé. Les annonces sont retirées et l’historique des ventes est conservé.'
+        : 'Seller access removed. Their listings are no longer available to buyers; sales history is retained.');
     } catch (error) {
       setMessage(error.message);
     } finally {
@@ -79,6 +75,7 @@ export default function AdminSellers({ profile }) {
     suspended: sellers.filter(seller => seller.seller_status === 'suspended').length
   };
   const labels = statusLabels[language] || statusLabels.en;
+  const openAction = (seller, kind, value) => setActionTarget({ seller, kind, value });
 
   return <main className="section admin-sellers-page">
     <div className="section-heading"><div>
@@ -110,14 +107,44 @@ export default function AdminSellers({ profile }) {
           {seller.seller?.address && <small>{fr ? 'Lieu : ' : 'Location: '}{seller.seller.address}</small>}
         </div></div>
         <span className={`pill status-${seller.seller_status}`}>{labels[seller.seller_status] || labels.unknown}</span>
-        <div className="row-actions">{seller.seller_status === 'active'
-          ? <button className="outline small" disabled={busy} onClick={() => changeStatus(seller, 'suspended')}><EyeOff size={14}/> {fr ? 'Masquer le vendeur' : 'Hide seller'}</button>
-          : <>{seller.seller_status === 'pending' && <button className="outline small danger" disabled={busy} onClick={() => changeStatus(seller, 'rejected')}>{fr ? 'Refuser' : 'Reject'}</button>}<button className="outline small" disabled={busy} onClick={() => changeStatus(seller, 'active')}><RotateCcw size={14}/> {seller.seller_status === 'pending' ? (fr ? 'Approuver' : 'Approve') : (fr ? 'Réactiver' : 'Restore seller')}</button></>}
-          {profile?.role === 'admin' && seller.seller_status !== 'rejected' && <button className="outline small danger" disabled={busy} onClick={() => setTarget(seller)}><Trash2 size={14}/> {fr ? 'Supprimer' : 'Remove'}</button>}
+        <div className="row-actions">
+          {seller.seller_status === 'active' && (seller.seller?.marketplace_visible === false
+            ? <span className="muted small">{fr ? 'Le vendeur peut réactiver sa boutique' : 'Seller can reactivate their shop'}</span>
+            : <button type="button" className="outline small" disabled={busy} onClick={() => openAction(seller, 'visibility', false)}><EyeOff size={14}/> {fr ? 'Masquer le vendeur' : 'Hide seller'}</button>)}
+          {seller.seller_status === 'pending' && <button type="button" className="outline small danger" disabled={busy} onClick={() => openAction(seller, 'status', 'rejected')}>{fr ? 'Refuser' : 'Reject'}</button>}
+          {seller.seller_status !== 'active' && seller.seller_status !== 'rejected' && <button type="button" className="outline small" disabled={busy} onClick={() => openAction(seller, 'status', 'active')}><RotateCcw size={14}/> {seller.seller_status === 'pending' ? (fr ? 'Approuver' : 'Approve') : (fr ? 'Réactiver' : 'Restore seller')}</button>}
+          {profile?.role === 'admin' && seller.seller_status !== 'rejected' && <button type="button" className="outline small danger" disabled={busy} onClick={() => openAction(seller, 'remove')}><Trash2 size={14}/> {fr ? 'Supprimer' : 'Remove'}</button>}
         </div>
       </article>)}
       {!loading && !message && !visible.length && <div className="seller-empty-list"><span><Search size={21}/></span><b>{fr ? 'Aucun vendeur ne correspond à ces filtres' : 'No sellers match these filters'}</b><p className="muted">{fr ? 'Essayez un autre nom ou statut.' : 'Try another name or status.'}</p></div>}
     </section>
-    {target && <div className="confirm-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !busy) setTarget(null); }}><section className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="remove-seller-title"><span className="confirm-icon"><ShieldAlert size={22}/></span><h2 id="remove-seller-title">{fr ? 'Supprimer l’accès vendeur ?' : 'Remove seller access?'}</h2><p><strong>{target.seller?.business_name || target.full_name || target.email}</strong> {fr ? 'n’aura plus accès à son espace vendeur et ses annonces seront retirées de la marketplace. L’historique des ventes sera conservé.' : 'will no longer have a seller account and their listings will be removed from the marketplace. Existing sales records are retained for history.'}</p><div className="confirm-actions"><button className="outline" disabled={busy} onClick={() => setTarget(null)}>{fr ? 'Annuler' : 'Cancel'}</button><button className="button danger-button" disabled={busy} onClick={removeSeller}>{busy ? (fr ? 'Suppression…' : 'Removing…') : (fr ? 'Supprimer le vendeur' : 'Remove seller')}</button></div></section></div>}
+    {actionTarget && <SellerActionDialog actionTarget={actionTarget} fr={fr} busy={busy} onCancel={() => setActionTarget(null)} onConfirm={performAction}/>}
   </main>;
+}
+
+function SellerActionDialog({ actionTarget, fr, busy, onCancel, onConfirm }) {
+  const { seller, kind, value } = actionTarget;
+  const name = seller.seller?.business_name || seller.full_name || seller.email;
+  const copy = kind === 'remove'
+    ? (fr ? 'n’aura plus accès à son espace vendeur et ses annonces seront retirées. L’historique des ventes sera conservé.' : 'will lose seller access and their listings will be removed. Existing sales records are retained.')
+    : kind === 'visibility'
+      ? (fr ? 'sera masqué de la marketplace. Le vendeur pourra réactiver sa boutique depuis son espace vendeur.' : 'will be hidden from the marketplace. The seller can reactivate their shop from their seller dashboard.')
+      : value === 'active'
+        ? (fr ? 'pourra accéder à son espace vendeur et publier selon les règles de la marketplace.' : 'will regain seller access and can publish under marketplace rules.')
+        : (fr ? 'ne pourra plus publier de produits sur la marketplace.' : 'will not be able to publish products on the marketplace.');
+  const title = kind === 'remove' ? (fr ? 'Supprimer l’accès vendeur ?' : 'Remove seller access?')
+    : kind === 'visibility' ? (fr ? 'Masquer cette boutique ?' : 'Hide this seller?')
+      : value === 'active' ? (fr ? 'Réactiver ce vendeur ?' : 'Reactivate this seller?')
+        : (fr ? 'Refuser cette demande ?' : 'Reject this application?');
+  const confirmLabel = kind === 'remove' ? (fr ? 'Supprimer le vendeur' : 'Remove seller')
+    : kind === 'visibility' ? (fr ? 'Masquer le vendeur' : 'Hide seller')
+      : value === 'active' ? (fr ? 'Réactiver le vendeur' : 'Reactivate seller')
+        : (fr ? 'Refuser la demande' : 'Reject application');
+  return <div className="confirm-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !busy) onCancel(); }}>
+    <section className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="seller-action-title" aria-describedby="seller-action-copy">
+      <span className="confirm-icon"><ShieldAlert size={22}/></span><h2 id="seller-action-title">{title}</h2>
+      <p id="seller-action-copy"><strong>{name}</strong> {copy}</p>
+      <div className="confirm-actions"><button type="button" className="outline" disabled={busy} onClick={onCancel}>{fr ? 'Annuler' : 'Cancel'}</button><button type="button" className={`button${kind === 'remove' || value === 'rejected' ? ' danger-button' : ''}`} disabled={busy} onClick={onConfirm}>{busy ? (fr ? 'Enregistrement…' : 'Saving…') : confirmLabel}</button></div>
+    </section>
+  </div>;
 }

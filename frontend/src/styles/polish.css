@@ -4190,9 +4190,12 @@ html[data-mode="dark"] .admin-tabs a { white-space: normal; overflow-wrap: anywh
 .seller-approval-callout { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin: 20px 0; }
 .seller-approval-callout h2 { margin: 4px 0; }
 .seller-approval-callout p { margin: 0; }
+.seller-visibility-panel { display:flex; align-items:center; justify-content:space-between; gap:18px; margin:18px 0; padding:20px; }
+.seller-visibility-panel h2 { margin:5px 0; }
+.seller-visibility-panel p { margin:0; }
 .admin-seller-identity > div { display: grid; gap: 4px; min-width: 0; }
 .admin-seller-identity small { overflow-wrap: anywhere; }
-@media (max-width: 640px) { .seller-approval-callout { align-items: flex-start; flex-direction: column; } }
+@media (max-width: 640px) { .seller-approval-callout,.seller-visibility-panel { align-items: flex-start; flex-direction: column; } }
 .admin-category-page { display:grid; gap:16px; }
 .admin-category-page > .section-heading { margin-bottom:0; }
 .admin-category-page .section-heading h2 { margin:4px 0 6px; }

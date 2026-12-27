@@ -88,7 +88,7 @@ export default function App() {
     <Header session={session} profile={profile} onLogout={logout} />
     {marketplaceActive || profile===undefined || profile?.role==='admin' || pathname.startsWith('/seller/login')
       ? <AppRoutes session={session} profile={profile} />
-      : <main className="section marketplace-paused"><span className="eyebrow">GLOBAL MARKET HUB</span><h1>Marketplace temporarily unavailable</h1><p>We’re preparing the marketplace. Please check back soon.</p><a className="button" href="/seller/login">Administrator sign in</a></main>}
+      : <main className="section marketplace-paused"><span className="eyebrow">GLOBAL MARKET HUB</span><h1>Marketplace temporarily unavailable</h1><p>We're preparing the marketplace. Please check back soon.</p><a className="button" href="/seller/login">Administrator sign in</a></main>}
     {session && <NotificationList />}
     <Footer profile={profile} />
     <SplashIntro />
