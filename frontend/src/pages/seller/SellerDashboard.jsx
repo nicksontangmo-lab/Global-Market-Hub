@@ -9,15 +9,13 @@ export default function SellerDashboard({profile}){
   const [message,setMessage]=useState('');
   const [marketplaceVisible,setMarketplaceVisible]=useState(true);
   const [visibilityBusy,setVisibilityBusy]=useState(false);
-  useEffect(()=>{let current=true;async function load(){try{const [products,sales,commissions,productRows,sellerRow]=await Promise.all([
+  useEffect(()=>{let current=true;async function load(){try{const [products,sales,commissions,sellerRow]=await Promise.all([
     supabase.from('products').select('id',{count:'exact',head:true}).eq('seller_id',profile.id),
     supabase.from('sales').select('sale_amount,currency',{count:'exact'}).eq('seller_id',profile.id).eq('status','confirmed'),
     supabase.from('commissions').select('amount,status').eq('seller_id',profile.id),
-    supabase.from('products').select('id').eq('seller_id',profile.id),
     supabase.from('sellers').select('marketplace_visible').eq('id',profile.id).maybeSingle()
-  ]);for(const result of [products,sales,commissions,productRows,sellerRow])if(result.error)throw result.error;
-  const ids=(productRows.data||[]).map(row=>row.id);const enquiries=ids.length?await supabase.from('enquiries').select('id',{count:'exact',head:true}).in('product_id',ids):{count:0,error:null};if(enquiries.error)throw enquiries.error;
-  if(current){setSummary({productCount:products.count||0,salesCount:sales.count||0,salesTotal:(sales.data||[]).reduce((sum,row)=>sum+Number(row.sale_amount||0),0),commissions:commissions.data||[],enquiryCount:enquiries.count||0});setMarketplaceVisible(sellerRow.data?.marketplace_visible!==false);}
+  ]);for(const result of [products,sales,commissions,sellerRow])if(result.error)throw result.error;
+  if(current){setSummary({productCount:products.count||0,salesCount:sales.count||0,salesTotal:(sales.data||[]).reduce((sum,row)=>sum+Number(row.sale_amount||0),0),commissions:commissions.data||[]});setMarketplaceVisible(sellerRow.data?.marketplace_visible!==false);}
   }catch(error){if(current)setMessage(`Supabase could not load your seller dashboard: ${error.message}`);}}load();return()=>{current=false;};},[profile.id]);
   async function setVisibility(nextVisible){
     setVisibilityBusy(true);setMessage('');

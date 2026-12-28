@@ -1,7 +1,6 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
-import { SpeedInsights } from '@vercel/speed-insights/react';
 import App from './App.jsx';
 import { supabase } from './lib/supabase';
 import AppErrorBoundary from './components/common/AppErrorBoundary.jsx';
@@ -19,7 +18,7 @@ createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <AppErrorBoundary>
       <BrowserRouter>
-        <PreferencesProvider><App/><SpeedInsights /></PreferencesProvider>
+        <PreferencesProvider><App/></PreferencesProvider>
       </BrowserRouter>
     </AppErrorBoundary>
   </React.StrictMode>

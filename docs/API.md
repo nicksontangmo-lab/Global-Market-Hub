@@ -5,7 +5,6 @@ All routes are prefixed with `/api`. Protected routes require a Supabase bearer 
 ## Public
 
 - `GET /health`
-- `POST /analytics/visit`
 - `GET /categories`
 - `GET /products`
 - `GET /products/:id`
