@@ -17,14 +17,14 @@ const slides = {
       alt: 'A buyer and seller connected through the marketplace',
       eyebrow: 'BUYERS AND SELLERS',
       title: 'Build a direct connection.',
-      body: 'Send a product enquiry or order request and let the seller confirm availability and delivery.'
+      body: 'Browse goods across categories and find products that fit your needs.'
     },
     {
-      image: '/images/splash-enquiry.svg',
-      alt: 'A buyer sending a product enquiry',
+      image: '/images/splash-marketplace.svg',
+      alt: 'Products listed in the marketplace',
       eyebrow: 'READY WHEN YOU ARE',
-      title: 'Ask first. Confirm together.',
-      body: 'Your request is not a payment. The seller confirms the details with you before a sale is completed.'
+      title: 'Save products as you browse.',
+      body: 'Add available listings to your cart and compare product details at your own pace.'
     }
   ],
   fr: [
@@ -40,14 +40,14 @@ const slides = {
       alt: 'Un acheteur et un vendeur mis en relation sur la marketplace',
       eyebrow: 'ACHETEURS ET VENDEURS',
       title: 'Créez un contact direct.',
-      body: 'Envoyez une demande sur un produit et laissez le vendeur confirmer la disponibilité et la livraison.'
+      body: 'Parcourez les catégories et trouvez les produits qui vous conviennent.'
     },
     {
-      image: '/images/splash-enquiry.svg',
-      alt: 'Un acheteur qui envoie une demande sur un produit',
+      image: '/images/splash-marketplace.svg',
+      alt: 'Des produits proposés sur la marketplace',
       eyebrow: 'À VOUS DE DÉCOUVRIR',
-      title: 'Demandez d’abord. Confirmez ensemble.',
-      body: 'Votre demande n’est pas un paiement. Le vendeur confirme les détails avec vous avant la vente.'
+      title: 'Enregistrez des produits pendant votre visite.',
+      body: 'Ajoutez des annonces disponibles à votre panier et comparez les informations à votre rythme.'
     }
   ]
 };

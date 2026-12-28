@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gmh-shell-v6';
+const CACHE_NAME = 'gmh-shell-v7';
 const APP_SHELL = ['/','/manifest.webmanifest','/icon.svg','/logo.svg'];
 const MAX_CACHED_ASSETS = 40;
 
@@ -41,7 +41,10 @@ self.addEventListener('fetch', event => {
   }
   if (!url.pathname.startsWith('/assets/')) return;
   event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(response => {
-    if (response.ok) caches.open(CACHE_NAME).then(cache => cacheAsset(cache, request, response.clone()));
+    if (response.ok) {
+      const cachedResponse = response.clone();
+      caches.open(CACHE_NAME).then(cache => cacheAsset(cache, request, cachedResponse)).catch(() => {});
+    }
     return response;
   })));
 });

@@ -723,26 +723,6 @@ textarea::placeholder {
   font-size: 13px;
 }
 
-.enquiry-form {
-  gap: 10px;
-}
-
-.enquiry-form h2,
-.enquiry-form p {
-  margin-top: 0;
-  margin-bottom: 2px;
-}
-
-.enquiry-form .field-label {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.enquiry-page {
-  padding-block: 20px;
-}
-
 .auth-switch a,
 .auth-return {
   color: var(--green-dark);
@@ -1188,12 +1168,9 @@ textarea::placeholder {
   }
 }
 
-.admin-seller-stats > article,
-.admin-enquiry-stats > article { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
-.admin-seller-stats > article span,
-.admin-enquiry-stats > article span { display: block; color: var(--muted); font-size: 12px; }
-.admin-seller-stats > article strong,
-.admin-enquiry-stats > article strong { display: block; margin-top: 5px; font: 800 26px Manrope, sans-serif; color: var(--ink); }
+.admin-seller-stats > article { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+.admin-seller-stats > article span { display: block; color: var(--muted); font-size: 12px; }
+.admin-seller-stats > article strong { display: block; margin-top: 5px; font: 800 26px Manrope, sans-serif; color: var(--ink); }
 html[data-mode="dark"] .site-footer { background: var(--surface); border-color: var(--line); color: var(--muted); }
 
 /* Dark theme refinements for consistent contrast across dashboard panels. */
@@ -3162,13 +3139,11 @@ html[data-mode="dark"] .cart-quantity-step { background:var(--surface); color:va
   }
 }
 
-/* Seller and enquiry operations */
-.admin-seller-stats,
-.admin-enquiry-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* Seller administration */
+.admin-seller-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .admin-load-error { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin:14px 0; padding:12px 14px; border:1px solid color-mix(in srgb,var(--danger) 24%,var(--line)); border-radius:11px; background:color-mix(in srgb,var(--danger) 7%,var(--surface)); color:var(--ink); overflow-wrap:anywhere; }
 .admin-load-state { margin:16px 0; color:var(--muted); }
-.admin-seller-panel,
-.admin-enquiry-panel { padding: 22px; }
+.admin-seller-panel { padding: 22px; }
 .admin-records-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:16px; }
 .admin-records-heading h3 { display:flex; align-items:center; gap:8px; margin:0 0 5px; }
 .admin-seller-tools { display:flex; align-items:center; gap:9px; }
@@ -3184,13 +3159,6 @@ html[data-mode="dark"] .cart-quantity-step { background:var(--surface); color:va
 .status-suspended,.status-rejected,.status-closed { background:#fbeaea; color:#903b3b; }
 .status-contacted { background:#eaf1fb; color:#385e8d; }
 .status-confirmed,.status-active { background:#e8f5ed; color:#18734f; }
-.admin-enquiry-card { padding:17px 0; border-top:1px solid var(--line); }
-.admin-enquiry-card-top,.admin-enquiry-contact,.admin-enquiry-actions { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.admin-enquiry-card-top small { display:block; color:var(--muted); margin-top:4px; }
-.admin-enquiry-contact { justify-content:flex-start; flex-wrap:wrap; margin:13px 0; color:var(--muted); font-size:12px; }
-.admin-enquiry-contact span,.admin-enquiry-contact a { display:inline-flex; align-items:center; gap:6px; }
-.admin-enquiry-message { padding:12px 14px; border-radius:9px; background:var(--canvas); color:var(--ink-soft); white-space:pre-wrap; overflow-wrap:anywhere; }
-.admin-enquiry-actions label { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px; }
 .cart-summary-total { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; padding:16px 0 4px; border-top:1px solid var(--line); font-weight:700; }
 .cart-summary-total strong { display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
 .faq-page { max-width:900px; }
@@ -3233,9 +3201,7 @@ html[data-mode="dark"] input::placeholder,
 html[data-mode="dark"] textarea::placeholder { color:var(--muted); }
 html[data-mode="dark"] .cart-row,
 html[data-mode="dark"] .list-row,
-html[data-mode="dark"] .admin-seller-row,
-html[data-mode="dark"] .admin-enquiry-card { border-color:var(--line); }
-html[data-mode="dark"] .admin-enquiry-message,
+html[data-mode="dark"] .admin-seller-row { border-color:var(--line); }
 html[data-mode="dark"] .admin-tabs a.active,
 html[data-mode="dark"] .seller-nav a.active { background:var(--green-soft); }
 html[data-mode="dark"] .site-footer { border-color:var(--line); }
@@ -3253,12 +3219,11 @@ html[data-mode="dark"] .preference-select { background:var(--surface); color:var
   .admin-search { min-width:0; flex:1 1 220px; }
   .admin-seller-row { grid-template-columns:minmax(0,1fr) auto; }
   .admin-seller-row .row-actions { grid-column:1/-1; justify-content:flex-start; }
-  .admin-enquiry-actions { align-items:flex-start; flex-wrap:wrap; }
-  .admin-seller-stats,.admin-enquiry-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .admin-seller-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 
 @media (max-width: 420px) {
-  .admin-seller-panel,.admin-enquiry-panel { padding:15px; }
+  .admin-seller-panel { padding:15px; }
   .admin-seller-tools > select { width:100%; min-height:42px; }
   .admin-seller-row { gap:10px; }
   .admin-seller-row .row-actions > button { min-height:40px; }
@@ -4118,9 +4083,7 @@ html[data-mode="dark"] input::placeholder,
 html[data-mode="dark"] textarea::placeholder { color: var(--muted); }
 html[data-mode="dark"] .cart-row,
 html[data-mode="dark"] .list-row,
-html[data-mode="dark"] .admin-seller-row,
-html[data-mode="dark"] .admin-enquiry-card { border-color: var(--line); }
-html[data-mode="dark"] .admin-enquiry-message,
+html[data-mode="dark"] .admin-seller-row { border-color: var(--line); }
 html[data-mode="dark"] .admin-tabs a.active,
 html[data-mode="dark"] .seller-nav a.active { background: var(--green-soft); }
 html[data-mode="dark"] .product-placeholder,
@@ -4135,8 +4098,7 @@ html[data-mode="dark"] .preference-select { background: var(--surface); color: v
   .admin-search { min-width: 0; flex: 1 1 220px; }
   .admin-seller-row { grid-template-columns: minmax(0, 1fr) auto; }
   .admin-seller-row .row-actions { grid-column: 1 / -1; justify-content: flex-start; }
-  .admin-enquiry-actions { align-items: flex-start; flex-wrap: wrap; }
-  .admin-seller-stats, .admin-enquiry-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-seller-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 html[data-mode="dark"] .site-footer { background: var(--surface); border-color: var(--line); color: var(--muted); }
 
@@ -4209,6 +4171,24 @@ html[data-mode="dark"] .admin-tabs a { white-space: normal; overflow-wrap: anywh
 .seller-visibility-panel p { margin:0; }
 .admin-seller-identity > div { display: grid; gap: 4px; min-width: 0; }
 .admin-seller-identity small { overflow-wrap: anywhere; }
+.seller-review-notice { display: block; }
+.seller-review-notice h2 { margin: 6px 0 8px; }
+.seller-review-notice p { margin: 0; }
+.seller-approval-callout { display: grid; }
+.seller-approval-heading { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.pending-seller-preview { display: grid; gap: 10px; width: 100%; }
+.pending-seller-preview-card { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.pending-seller-preview-card > div { display: grid; gap: 4px; min-width: 0; }
+.pending-seller-preview-card b,.pending-seller-preview-card small,.pending-seller-preview-card p { overflow-wrap: anywhere; }
+.pending-seller-preview-card small { color: var(--muted); }
+.pending-seller-preview-card p { margin: 2px 0; color: var(--ink-soft); }
+@media (max-width: 640px) {
+  .seller-nav { margin-inline: -2px; padding: 6px; gap: 3px; }
+  .seller-nav a { min-height: 40px; padding: 8px 11px; font-size: 12px; }
+  .seller-approval-heading,.pending-seller-preview-card { align-items: stretch; flex-direction: column; }
+  .seller-approval-heading > .button,.pending-seller-preview-card > a { width: 100%; justify-content: center; }
+  .seller-review-notice { overflow-wrap: anywhere; }
+}
 @media (max-width: 640px) { .seller-approval-callout,.seller-visibility-panel { align-items: flex-start; flex-direction: column; } }
 .admin-category-page { display:grid; gap:16px; }
 .admin-category-page > .section-heading { margin-bottom:0; }

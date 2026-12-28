@@ -1,12 +1,10 @@
 import React from 'react';
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import AdminTabs from '../../components/layout/AdminTabs';
 
 export default function AdminSales({create=false,profile}){
-  const [searchParams]=useSearchParams();
-  const navigate=useNavigate();
   const [sales,setSales]=useState([]);
   const [sellers,setSellers]=useState([]);
   const [products,setProducts]=useState([]);
@@ -33,19 +31,10 @@ export default function AdminSales({create=false,profile}){
         const businessById=new Map((businessRows||[]).map(row=>[row.id,row]));
         const saleRows=salesResult.data||[], sellerRows=(sellerResult.data||[]).map(row=>({...row,seller:businessById.get(row.id)||null})), productRows=productResult.data||[];
         setSales(saleRows);setSellers(sellerRows);setProducts(productRows);
-        const enquiryId=searchParams.get('enquiry_id');
-        if(enquiryId){
-            const {data:enquiryRows,error}=await supabase.from('enquiries').select('*').eq('id',enquiryId);if(error)throw error;
-          const enquiry=enquiryRows.find(row=>row.id===enquiryId);
-          if(enquiry){
-            const product=productRows.find(row=>row.id===enquiry.product_id);
-            setForm(previous=>({...previous,seller_id:product?.seller_id||'',buyer_name:enquiry.buyer_name,buyer_email:enquiry.buyer_email,items:product?[{product_id:product.id,quantity:enquiry.quantity||1}]:previous.items}));
-          }
-        }
       }catch(error){setMessage(`Supabase could not load sales: ${error.message}`);}
     }
     load();
-  },[searchParams]);
+  },[]);
 
   function setItem(index,changes){
     setForm(previous=>({...previous,items:previous.items.map((item,itemIndex)=>itemIndex===index?{...item,...changes}:item)}));
@@ -71,7 +60,6 @@ export default function AdminSales({create=false,profile}){
   }
   async function recordSale(){
     if(isSubmitting)return;
-    const enquiryId=searchParams.get('enquiry_id');
     const currentProducts=form.items.map(item=>products.find(product=>product.id===item.product_id));
     if(currentProducts.some(product=>!product)){setMessage('Choose an active product for every sale item.');setSaleConfirmOpen(false);return;}
     const currentCurrency=currentProducts[0].currency||'XAF';
@@ -79,13 +67,12 @@ export default function AdminSales({create=false,profile}){
     setSaleConfirmOpen(false);
     try{
       const {data:actorData,error:actorError}=await supabase.auth.getUser();if(actorError)throw actorError;
-      const {data:result,error}=await supabase.rpc('record_marketplace_sale',{p_seller_id:form.seller_id,p_enquiry_id:enquiryId||null,p_buyer_name:form.buyer_name||null,p_buyer_email:form.buyer_email||null,p_currency:currentCurrency,p_items:form.items.map(item=>({product_id:item.product_id,quantity:Number(item.quantity)})),p_actor_id:actorData.user.id});if(error)throw error;
+      const {data:result,error}=await supabase.rpc('record_marketplace_sale',{p_seller_id:form.seller_id,p_enquiry_id:null,p_buyer_name:form.buyer_name||null,p_buyer_email:form.buyer_email||null,p_currency:currentCurrency,p_items:form.items.map(item=>({product_id:item.product_id,quantity:Number(item.quantity)})),p_actor_id:actorData.user.id});if(error)throw error;
       setMessage(`Sale recorded. Commission ${Number(result.commission_amount).toLocaleString()} ${currentCurrency} is due ${new Date(result.due_at).toLocaleString()}.`);
       const [nextSales,nextProducts]=await Promise.all([supabase.from('sales').select('*, items:sale_items(*), commission:commissions(*)').order('created_at',{ascending:false}),supabase.from('products').select('id,seller_id,name,price,currency,quantity,status').eq('status','active').eq('is_available',true).gt('quantity',0).order('name')]);
       if(nextSales.error||nextProducts.error)throw nextSales.error||nextProducts.error;
       setSales(nextSales.data||[]);setProducts(nextProducts.data||[]);
       setForm({seller_id:'',buyer_name:'',buyer_email:'',currency:'XAF',items:[{product_id:'',quantity:1}]});
-      if(enquiryId)navigate('/admin/sales/new',{replace:true});
     }catch(error){setMessage(`Supabase could not save or load the sale: ${error.message}`);}
     finally{setIsSubmitting(false);}
   }

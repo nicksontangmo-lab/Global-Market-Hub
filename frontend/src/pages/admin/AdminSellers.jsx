@@ -24,10 +24,14 @@ export default function AdminSellers({ profile }) {
     setLoading(true);
     try {
       const { data: profiles, error: profileError } = await supabase.from('profiles')
-        .select('id,full_name,email,phone,role,seller_status,created_at,seller:sellers(id,business_name,business_description,address,phone,approval_status,marketplace_visible,created_at)')
+        .select('id,full_name,email,phone,role,seller_status,created_at')
         .eq('role', 'seller').order('created_at', { ascending: false });
       if (profileError) throw profileError;
-      setSellers((profiles || []).map(row => ({ ...row, seller: Array.isArray(row.seller) ? row.seller[0] || null : row.seller || null })));
+      const profileRows=profiles||[];
+      const sellerResult=profileRows.length?await supabase.from('sellers').select('id,business_name,business_description,address,phone,approval_status,marketplace_visible,created_at').in('id',profileRows.map(row=>row.id)):{data:[],error:null};
+      if(sellerResult.error)throw sellerResult.error;
+      const sellersById=new Map((sellerResult.data||[]).map(row=>[row.id,row]));
+      setSellers(profileRows.map(row=>({...row,seller:sellersById.get(row.id)||null})));
       setMessage('');
     } catch (error) {
       setMessage(`Supabase could not load seller applications: ${error.message}`);
@@ -103,7 +107,7 @@ export default function AdminSellers({ profile }) {
           <small>{seller.full_name || (fr ? 'Nom non renseigné' : 'Name not provided')} · {seller.email}</small>
           <small>{fr ? 'Inscrit le ' : 'Joined '}{seller.created_at ? new Date(seller.created_at).toLocaleDateString(fr ? 'fr-FR' : 'en-US') : '—'}</small>
           {(seller.phone || seller.seller?.phone) && <small>WhatsApp: <a href={`https://wa.me/${String(seller.phone || seller.seller?.phone).replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer">{seller.phone || seller.seller?.phone}</a></small>}
-          {seller.seller?.business_description && <small>{fr ? 'Activité : ' : 'Business: '}{seller.seller.business_description}</small>}
+          {seller.seller?.business_description && <small>{fr ? 'Produits/services : ' : 'Products/services: '}{seller.seller.business_description}</small>}
           {seller.seller?.address && <small>{fr ? 'Lieu : ' : 'Location: '}{seller.seller.address}</small>}
         </div></div>
         <span className={`pill status-${seller.seller_status}`}>{labels[seller.seller_status] || labels.unknown}</span>

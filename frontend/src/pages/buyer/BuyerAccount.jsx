@@ -112,7 +112,7 @@ export default function Account() {
           <span className="auth-mark">GM</span>
           <span className="eyebrow">{fr ? 'COMPTE ACHETEUR' : 'BUYER ACCOUNT'}</span>
           <h2>{mode === 'login' ? (fr ? 'Bon retour' : 'Welcome back') : (fr ? 'Créer un compte' : 'Create an account')}</h2>
-          <p>{fr ? 'Connectez-vous pour suivre vos demandes et commandes.' : 'Sign in to track your enquiries and purchase requests.'}</p>
+          <p>{fr ? 'Connectez-vous pour gérer votre compte.' : 'Sign in to manage your account.'}</p>
         </div>
         {!isSupabaseConfigured && <p className="notice" role="status">{fr ? 'L’inscription et la connexion sont désactivées tant que Supabase n’est pas configuré.' : 'Sign-in and account creation are unavailable until Supabase is configured.'}</p>}
         {mode === 'register' && <label className="field-label">{fr ? 'Nom complet' : 'Full name'}<input required minLength="2" maxLength="100" autoComplete="name" placeholder={fr ? 'Votre nom complet' : 'Your full name'} value={form.full_name} onChange={event => setForm({ ...form, full_name: event.target.value })} disabled={!isSupabaseConfigured} /></label>}

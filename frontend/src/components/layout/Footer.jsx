@@ -20,7 +20,7 @@ export default function Footer({ profile }) {
       <div className="footer-columns">
         <div className="footer-about">
           <Link className="footer-logo" to="/" aria-label="Global Market Hub home"><img className="footer-logo-image" src={mode === 'dark' ? '/logo-dark.svg' : '/logo.svg'} alt="Global Market Hub" width="620" height="160" loading="lazy"/></Link>
-          <p>{fr ? 'Découvrez des produits, comparez les offres et envoyez une demande directement.' : 'Discover goods, compare options, and send a request directly through the marketplace.'}</p>
+          <p>{fr ? 'Découvrez des produits et comparez les offres de vendeurs indépendants.' : 'Discover products and compare offers from independent sellers.'}</p>
         </div>
 
         <nav className="footer-column" aria-label={fr ? 'Liens marketplace' : 'Marketplace links'}>
@@ -38,7 +38,6 @@ export default function Footer({ profile }) {
         <nav className="footer-column" aria-label={fr ? 'Aide et politiques' : 'Help and policies'}>
           <h3>{fr ? 'Aide et politiques' : 'Help & policies'}</h3>
           <Link to="/how-it-works">{fr ? 'Comment ça fonctionne' : 'How it works'}</Link>
-          <Link to="/enquiries">{fr ? 'Contacter l’équipe' : 'Contact the team'}</Link>
           <Link to="/faq">{fr ? 'Questions fréquentes' : 'Frequently asked questions'}</Link>
           <Link to="/privacy">{fr ? 'Confidentialité' : 'Privacy & confidentiality'}</Link>
         </nav>
@@ -46,7 +45,7 @@ export default function Footer({ profile }) {
 
       <div className="footer-legal">
         <span>© {new Date().getFullYear()} Global Market Hub. {fr ? 'Tous droits réservés.' : 'All rights reserved.'}</span>
-        <span>{fr ? 'Le vendeur confirme chaque demande avant la vente.' : 'Order requests are confirmed with sellers before a sale is completed.'}</span>
+        <span>{fr ? 'Les informations et disponibilités sont indiquées par les vendeurs.' : 'Product information and availability are provided by each seller.'}</span>
       </div>
     </div>
   </footer>;

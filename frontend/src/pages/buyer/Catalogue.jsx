@@ -38,16 +38,20 @@ export default function Home() {
     if(!isSupabaseConfigured){setProducts([]);setProductError('Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to the frontend environment.');setProductLoading(false);return;}
     let current=true;
     const timer=setTimeout(async()=>{
+      let timeoutId;
       try {
         let query=supabase.from('products').select('*').eq('status','active').eq('is_available',true).order('created_at',{ascending:false}).limit(100);
         if(category)query=query.eq('category',category);
         if(search.trim())query=query.ilike('name',`%${search.trim().slice(0,80)}%`);
-        const {data,error:queryError}=await query;
+        const {data,error:queryError}=await Promise.race([
+          query,
+          new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('Marketplace products did not load in time. Check the connection and Supabase project status.')),15000);})
+        ]);
         if(queryError)throw queryError;
         if(current){setProducts(Array.isArray(data)?data:[]);setProductError('');setProductLoading(false);}
       } catch(queryError) {
         if(current){setProducts([]);setProductError(`Supabase could not load products: ${queryError.message||'Check the products table, SELECT grant, and row level security policy.'}`);setProductLoading(false);}
-      }
+      } finally {clearTimeout(timeoutId);}
     },250);
     return()=>{current=false;clearTimeout(timer);};
   },[search,category]);
@@ -62,7 +66,7 @@ export default function Home() {
   }
   const error=categoryError||productError;
   return <main>
-    <section id="catalogue" className="section marketplace-section"><header className="marketplace-intro"><div><span className="eyebrow">GLOBAL MARKET HUB</span><h1>Find products. Connect directly.</h1><p>Browse independent sellers and send a request when you find what you need.</p></div><Link className="outline small" to="/seller/register">Become a seller</Link><label className="search marketplace-search"><Search/><input aria-label="Search products" placeholder="Search products..." value={search} onChange={e=>setSearch(e.target.value)}/></label></header>
+    <section id="catalogue" className="section marketplace-section"><header className="marketplace-intro"><div><span className="eyebrow">GLOBAL MARKET HUB</span><h1>Find products. Compare sellers.</h1><p>Browse independent sellers and save products to your cart.</p></div><Link className="outline small" to="/seller/register">Become a seller</Link><label className="search marketplace-search"><Search/><input aria-label="Search products" placeholder="Search products..." value={search} onChange={e=>setSearch(e.target.value)}/></label></header>
       <div className="section-heading"><div><span className="eyebrow">THE MARKETPLACE</span><h2>Browse products</h2></div><span className="product-count">{products.length} listings</span></div>
       <div className="category-filter"><span className="category-filter-label">Category</span><div className="category-tabs" role="group" aria-label="Search by category"><button type="button" className={!category?'active':''} aria-pressed={!category} onClick={()=>selectCategory('')}>All</button>{categories.map(item=><button key={item} type="button" className={category===item?'active':''} aria-pressed={category===item} onClick={()=>selectCategory(item)}>{categoryLabel(item,language)}</button>)}</div></div>
       {error&&<p className="notice" role="alert">{error}</p>}
