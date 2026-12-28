@@ -130,15 +130,19 @@ function SellerActionDialog({ actionTarget, fr, busy, onCancel, onConfirm }) {
     : kind === 'visibility'
       ? (fr ? 'sera masqué de la marketplace. Le vendeur pourra réactiver sa boutique depuis son espace vendeur.' : 'will be hidden from the marketplace. The seller can reactivate their shop from their seller dashboard.')
       : value === 'active'
-        ? (fr ? 'pourra accéder à son espace vendeur et publier selon les règles de la marketplace.' : 'will regain seller access and can publish under marketplace rules.')
+        ? seller.seller_status === 'pending'
+          ? (fr ? 'sera approuvé et pourra accéder à son espace vendeur pour publier selon les règles de la marketplace.' : 'will be approved and can access the seller dashboard to publish under marketplace rules.')
+          : (fr ? 'pourra accéder à nouveau à son espace vendeur et publier selon les règles de la marketplace.' : 'will regain seller access and can publish under marketplace rules.')
         : (fr ? 'ne pourra plus publier de produits sur la marketplace.' : 'will not be able to publish products on the marketplace.');
   const title = kind === 'remove' ? (fr ? 'Supprimer l’accès vendeur ?' : 'Remove seller access?')
     : kind === 'visibility' ? (fr ? 'Masquer cette boutique ?' : 'Hide this seller?')
-      : value === 'active' ? (fr ? 'Réactiver ce vendeur ?' : 'Reactivate this seller?')
+      : value === 'active' && seller.seller_status === 'pending' ? (fr ? 'Approuver cette demande ?' : 'Approve this application?')
+        : value === 'active' ? (fr ? 'Réactiver ce vendeur ?' : 'Reactivate this seller?')
         : (fr ? 'Refuser cette demande ?' : 'Reject this application?');
   const confirmLabel = kind === 'remove' ? (fr ? 'Supprimer le vendeur' : 'Remove seller')
     : kind === 'visibility' ? (fr ? 'Masquer le vendeur' : 'Hide seller')
-      : value === 'active' ? (fr ? 'Réactiver le vendeur' : 'Reactivate seller')
+      : value === 'active' && seller.seller_status === 'pending' ? (fr ? 'Approuver le vendeur' : 'Approve seller')
+        : value === 'active' ? (fr ? 'Réactiver le vendeur' : 'Reactivate seller')
         : (fr ? 'Refuser la demande' : 'Reject application');
   return <div className="confirm-backdrop" onMouseDown={event => { if (event.target === event.currentTarget && !busy) onCancel(); }}>
     <section className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="seller-action-title" aria-describedby="seller-action-copy">
