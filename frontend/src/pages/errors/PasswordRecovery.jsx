@@ -31,6 +31,22 @@ export default function PasswordRecovery({ reset = false }) {
     };
     const { data: { subscription } } = supabase.auth.onAuthStateChange(onRecovery);
     const recoveryHash = new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery';
+    const recoveryType = new URLSearchParams(window.location.search).get('type');
+    const tokenHash = new URLSearchParams(window.location.search).get('token_hash');
+
+    if (tokenHash && recoveryType === 'recovery') {
+      supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'recovery' }).then(({ error }) => {
+        if (!current) return;
+        if (error) {
+          setAuthorized(false);
+          setMessage(fr ? 'Ce lien de récupération a expiré ou a déjà été utilisé. Demandez un nouveau lien.' : 'This recovery link has expired or was already used. Request a new link.');
+          return;
+        }
+        try { sessionStorage.setItem(recoveryMarker, 'true'); } catch { /* The authorized session also supports this route. */ }
+        window.history.replaceState({}, document.title, window.location.pathname);
+        setAuthorized(true);
+      }).catch(() => {});
+    }
 
     supabase.auth.getSession().then(({ data, error }) => {
       if (!current) return;
@@ -40,7 +56,7 @@ export default function PasswordRecovery({ reset = false }) {
       }
       let marker = false;
       try { marker = sessionStorage.getItem(recoveryMarker) === 'true'; } catch { /* The recovery hash can authorize this page. */ }
-      const validRecovery = Boolean(data.session && (recoveryHash || marker));
+      const validRecovery = Boolean(data.session && (recoveryHash || recoveryType === 'recovery' || marker));
       if (validRecovery) {
         window.history.replaceState({}, document.title, `${window.location.pathname}${window.location.search}`);
       } else if (!data.session) {
@@ -68,7 +84,7 @@ export default function PasswordRecovery({ reset = false }) {
     setMessage('');
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: `${window.location.origin}/reset-password`
+        redirectTo: new URL('/reset-password', window.location.origin).toString()
       });
       if (error) throw error;
       setMessage(fr

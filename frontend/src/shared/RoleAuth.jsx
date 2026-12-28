@@ -27,7 +27,8 @@ export default function RoleAuth({ role, register = false }) {
     supabase.auth.getSession().then(async ({ data }) => {
       if (!current || !data.session) return;
       const { data: profile } = await supabase.from('profiles').select('role').eq('id', data.session.user.id).maybeSingle();
-      if (current && profile) navigate(['admin', 'sub_admin'].includes(profile.role) ? '/admin' : '/seller', { replace: true });
+      const destination = { admin: '/admin', sub_admin: '/admin', seller: '/seller', buyer: '/buyer' }[profile?.role];
+      if (current && destination) navigate(destination, { replace: true });
     }).catch(() => {});
     return () => { current = false; };
   }, [fr, navigate, searchParams]);
@@ -84,12 +85,12 @@ export default function RoleAuth({ role, register = false }) {
           .from('profiles').select('role').eq('id', data.user.id).maybeSingle();
         if (profileError) throw profileError;
         if (!profile) throw new Error(fr ? 'Profil introuvable. Contactez l’assistance.' : 'Your account profile is missing. Contact support.');
-        const allowedLoginRoles = role === 'admin' ? ['admin', 'sub_admin'] : ['seller', 'admin', 'sub_admin'];
+        const allowedLoginRoles = role === 'admin' ? ['admin', 'sub_admin'] : ['seller', 'buyer', 'admin', 'sub_admin'];
         if (!allowedLoginRoles.includes(profile.role)) {
           await supabase.auth.signOut({ scope: 'local' });
           throw new Error(fr ? 'Ce compte ne peut pas utiliser cette page de connexion.' : 'This account is not authorized to use this sign-in.');
         }
-        navigate(['admin', 'sub_admin'].includes(profile.role) ? '/admin' : '/seller', { replace: true });
+        navigate({ admin: '/admin', sub_admin: '/admin', seller: '/seller', buyer: '/buyer' }[profile.role], { replace: true });
       }
     } catch (error) {
       const fetchFailed = error instanceof TypeError || /failed to fetch|networkerror|fetch failed/i.test(error?.message || '');

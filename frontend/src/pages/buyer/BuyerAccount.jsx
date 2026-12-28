@@ -93,6 +93,10 @@ export default function Account() {
   }
 
   function switchMode() {
+    if (mode === 'login') {
+      navigate('/seller/register');
+      return;
+    }
     const nextMode = mode === 'login' ? 'register' : 'login';
     setMode(nextMode);
     setMessage('');
@@ -119,7 +123,7 @@ export default function Account() {
         <button className="button full" disabled={busy || !isSupabaseConfigured || (mode === 'register' && !privacyAccepted)}>{busy ? (fr ? 'Patientez…' : 'Please wait…') : mode === 'login' ? (fr ? 'Se connecter' : 'Sign in') : (fr ? 'Créer un compte acheteur' : 'Create buyer account')}</button>
         {message && <p className="notice" role="status">{message}</p>}
         {isSupabaseConfigured && mode === 'login' && <button type="button" className="text-button forgot-password-link" onClick={() => navigate('/forgot-password')}>{fr ? 'Mot de passe oublié ?' : 'Forgot password?'}</button>}
-        {isSupabaseConfigured && <button type="button" className="text-button auth-switch" onClick={switchMode}>{mode === 'login' ? (fr ? 'Nouveau ici ? Créer un compte acheteur' : 'New here? Create a buyer account') : (fr ? 'Déjà inscrit(e) ? Se connecter' : 'Already registered? Sign in')}</button>}
+        {isSupabaseConfigured && <button type="button" className="text-button auth-switch" onClick={switchMode}>{mode === 'login' ? (fr ? 'Vous souhaitez vendre ? Créer un compte vendeur' : 'Want to sell? Create a seller account') : (fr ? 'Déjà inscrit(e) ? Se connecter' : 'Already registered? Sign in')}</button>}
       </form>
     </div>
   </main>;

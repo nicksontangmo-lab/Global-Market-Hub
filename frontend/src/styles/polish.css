@@ -4187,6 +4187,20 @@ html[data-mode="dark"] .admin-tabs a { white-space: normal; overflow-wrap: anywh
 .seller-edit-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .seller-edit-fieldset:disabled { opacity: .78; }
 .seller-review-notice { margin: 12px 0 20px; }
+.seller-application-status {
+  margin: 16px 0 22px;
+  padding: clamp(18px, 3vw, 28px);
+  border: 1px solid #d7a642;
+  border-left: 5px solid #d7a642;
+  border-radius: 14px;
+  background: #fff9e9;
+  color: #42320c;
+}
+.seller-application-status h2 { margin: 6px 0 8px; font-size: clamp(1.2rem, 2vw, 1.55rem); }
+.seller-application-status p { max-width: 68ch; margin: 0; line-height: 1.6; }
+@media (max-width: 600px) {
+  .seller-application-status { margin: 12px 0 18px; padding: 18px; }
+}
 .seller-approval-callout { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin: 20px 0; }
 .seller-approval-callout h2 { margin: 4px 0; }
 .seller-approval-callout p { margin: 0; }

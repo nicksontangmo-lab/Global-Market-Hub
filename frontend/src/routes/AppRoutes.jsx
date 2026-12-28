@@ -22,6 +22,7 @@ const AdminSales=lazy(()=>import('../pages/admin/AdminSales'));
 const NotFound=lazy(()=>import('../pages/errors/NotFound'));
 const PrivacyPolicy=lazy(()=>import('../pages/errors/PrivacyPolicy'));
 const PasswordRecovery=lazy(()=>import('../pages/errors/PasswordRecovery'));
+const BuyerAccount=lazy(()=>import('../pages/buyer/BuyerAccount'));
 const FAQ=lazy(()=>import('../pages/info/FAQ'));
 const HowItWorks=lazy(()=>import('../pages/info/HowItWorks'));
 
@@ -30,7 +31,7 @@ export default function AppRoutes({ session, profile }) {
     <Route path="/" element={<Catalogue/>}/>
     <Route path="/catalogue" element={<Catalogue/>}/>
     <Route path="/products/:id" element={<ProductDetails/>}/>
-    <Route path="/account" element={<Navigate to="/seller/login" replace/>}/>
+    <Route path="/account" element={<AccountEntry/>}/>
     <Route path="/forgot-password" element={<PasswordRecovery/>}/>
     <Route path="/reset-password" element={<PasswordRecovery reset/>}/>
     <Route path="/privacy" element={<PrivacyPolicy/>}/>
@@ -58,4 +59,11 @@ export default function AppRoutes({ session, profile }) {
     <Route path="/admin/:section" element={<ProtectedRoute session={session} profile={profile} allowedRoles={['admin','sub_admin']}><AdminWorkspace profile={profile}/></ProtectedRoute>}/>
     <Route path="*" element={<NotFound/>}/>
   </Routes></Suspense>;
+}
+
+function AccountEntry() {
+  const [params] = useSearchParams();
+  return params.get('mode') === 'register'
+    ? <Navigate to="/seller/register" replace />
+    : <BuyerAccount />;
 }
