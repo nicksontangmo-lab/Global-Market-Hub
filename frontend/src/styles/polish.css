@@ -3155,6 +3155,20 @@ html[data-mode="dark"] .cart-quantity-step { background:var(--surface); color:va
 .admin-seller-identity div { min-width:0; }
 .admin-seller-identity small { display:block; margin-top:4px; color:var(--muted); overflow-wrap:anywhere; }
 .admin-seller-row .row-actions { justify-content:flex-end; flex-wrap:wrap; }
+.seller-details-dialog { width:min(680px,100%); max-height:min(88vh,760px); overflow-y:auto; }
+.seller-details-header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:12px; }
+.seller-details-header h2 { margin:4px 0 0; overflow-wrap:anywhere; }
+.seller-details-close { flex:none; min-width:42px; min-height:42px; padding:0; }
+.seller-details-dialog > p { margin:0 0 20px; }
+.seller-details-section + .seller-details-section { margin-top:20px; }
+.seller-details-section h3 { margin:0 0 10px; font-size:15px; }
+.seller-details-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin:0; }
+.seller-detail-item { min-width:0; padding:11px 12px; border:1px solid var(--line); border-radius:10px; background:var(--canvas); }
+.seller-detail-item dt { color:var(--muted); font-size:11px; font-weight:700; }
+.seller-detail-item dd { margin:4px 0 0; color:var(--ink); font-size:13px; overflow-wrap:anywhere; white-space:pre-wrap; }
+.seller-detail-item dd a { color:var(--green-dark); }
+.seller-detail-wide { grid-column:1/-1; }
+@media(max-width:520px) { .seller-details-dialog { padding:20px; } .seller-details-grid { grid-template-columns:minmax(0,1fr); } .seller-detail-wide { grid-column:auto; } }
 .status-pending,.status-new { background:#fff4d8; color:#805914; }
 .status-suspended,.status-rejected,.status-closed { background:#fbeaea; color:#903b3b; }
 .status-contacted { background:#eaf1fb; color:#385e8d; }
@@ -4334,5 +4348,69 @@ header.site-header {
   .seller-signin-full { display: none; }
   .seller-signin-compact { display: inline; }
   .site-header .head-actions .seller-signin-link { padding-inline: 7px; }
+}
+
+/* Reserve distinct columns for the brand, menu toggle, and account actions. */
+@media (max-width: 760px) {
+  header.site-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px auto;
+    align-items: center;
+    gap: clamp(6px, 2vw, 14px);
+    padding-inline: clamp(10px, 3vw, 22px);
+  }
+
+  .site-header .brand {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .site-header .brand-logo {
+    display: block;
+    width: clamp(96px, 31vw, 190px);
+    max-width: 100%;
+    height: auto;
+    max-height: 44px;
+    object-fit: contain;
+    object-position: left center;
+  }
+
+  .site-header .mobile-menu-toggle {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+  }
+
+  .site-header .head-actions {
+    min-width: 0;
+    gap: clamp(4px, 1.2vw, 9px);
+    margin: 0;
+  }
+
+  .site-header .head-actions .button.small,
+  .site-header .head-actions .outline.small {
+    min-height: 42px;
+    padding-inline: clamp(7px, 1.5vw, 12px);
+    font-size: clamp(11px, 1.8vw, 14px);
+  }
+}
+
+@media (max-width: 440px) {
+  .site-header .head-actions .cart-link {
+    width: 36px;
+    min-width: 36px;
+    padding-inline: 0;
+    justify-content: center;
+    font-size: 0;
+  }
+
+  .site-header .head-actions .cart-count {
+    font-size: 10px;
+  }
+
+  .seller-signin-full { display: none; }
+  .seller-signin-compact { display: inline; }
 }
 

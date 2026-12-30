@@ -31,7 +31,7 @@ export default function AdminDashboard({ profile }) {
       try{
         const [overview,productRows,pendingSellerRows]=await Promise.all([
           canReports?supabase.rpc('admin_dashboard_summary'):Promise.resolve({data:null,error:null}),
-          canProducts?supabase.from('products').select('*, seller:profiles(full_name)').order('created_at',{ascending:false}):Promise.resolve({data:[],error:null}),
+          canProducts?supabase.from('products').select('*, seller:profiles!products_seller_id_fkey(full_name)').order('created_at',{ascending:false}):Promise.resolve({data:[],error:null}),
           canSellers?supabase.from('profiles').select('id,full_name,email,phone,created_at').eq('role','seller').eq('seller_status','pending').order('created_at',{ascending:false}).limit(5):Promise.resolve({data:[],error:null})
         ]);
         for(const result of [overview,productRows,pendingSellerRows])if(result.error)throw result.error;

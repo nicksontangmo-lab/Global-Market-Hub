@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Search, Store, EyeOff, RotateCcw, Trash2, ShieldAlert } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Search, Store, Eye, EyeOff, RotateCcw, Trash2, ShieldAlert, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import AdminTabs from '../../components/layout/AdminTabs';
 import { usePreferences } from '../../context/PreferencesContext';
@@ -18,7 +18,9 @@ export default function AdminSellers({ profile }) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
   const [actionTarget, setActionTarget] = useState(null);
+  const [selectedSeller, setSelectedSeller] = useState(null);
   const [busy, setBusy] = useState(false);
+  const detailsCloseRef = useRef(null);
 
   async function load() {
     setLoading(true);
@@ -40,6 +42,16 @@ export default function AdminSellers({ profile }) {
     }
   }
   useEffect(() => { load(); }, []);
+
+  useEffect(() => {
+    if (!selectedSeller) return undefined;
+    detailsCloseRef.current?.focus();
+    const closeOnEscape = event => {
+      if (event.key === 'Escape') setSelectedSeller(null);
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [selectedSeller]);
 
   async function performAction() {
     if (!actionTarget) return;
@@ -112,6 +124,7 @@ export default function AdminSellers({ profile }) {
         </div></div>
         <span className={`pill status-${seller.seller_status}`}>{labels[seller.seller_status] || labels.unknown}</span>
         <div className="row-actions">
+          <button type="button" className="outline small" onClick={() => setSelectedSeller(seller)}><Eye size={14}/>{fr ? 'Voir les détails' : 'View details'}</button>
           {seller.seller_status === 'active' && (seller.seller?.marketplace_visible === false
             ? <span className="muted small">{fr ? 'Le vendeur peut réactiver sa boutique' : 'Seller can reactivate their shop'}</span>
             : <button type="button" className="outline small" disabled={busy} onClick={() => openAction(seller, 'visibility', false)}><EyeOff size={14}/> {fr ? 'Masquer le vendeur' : 'Hide seller'}</button>)}
@@ -122,8 +135,51 @@ export default function AdminSellers({ profile }) {
       </article>)}
       {!loading && !message && !visible.length && <div className="seller-empty-list"><span><Search size={21}/></span><b>{fr ? 'Aucun vendeur ne correspond à ces filtres' : 'No sellers match these filters'}</b><p className="muted">{fr ? 'Essayez un autre nom ou statut.' : 'Try another name or status.'}</p></div>}
     </section>
+    {selectedSeller && <SellerDetailsDialog seller={selectedSeller} fr={fr} statusLabel={labels[selectedSeller.seller_status] || labels.unknown} closeRef={detailsCloseRef} onClose={() => setSelectedSeller(null)}/>}
     {actionTarget && <SellerActionDialog actionTarget={actionTarget} fr={fr} busy={busy} onCancel={() => setActionTarget(null)} onConfirm={performAction}/>}
   </main>;
+}
+
+function SellerDetailsDialog({ seller, fr, statusLabel, closeRef, onClose }) {
+  const business = seller.seller || {};
+  const phone = seller.phone || business.phone;
+  const submittedAt = seller.created_at
+    ? new Date(seller.created_at).toLocaleString(fr ? 'fr-FR' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' })
+    : '—';
+  const detail = (label, value, className = '') => <div className={`seller-detail-item${className ? ` ${className}` : ''}`} key={label}>
+    <dt>{label}</dt><dd>{value || '—'}</dd>
+  </div>;
+
+  return <div className="confirm-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+    <section className="confirm-dialog seller-details-dialog" role="dialog" aria-modal="true" aria-labelledby="seller-details-title" aria-describedby="seller-details-copy">
+      <header className="seller-details-header">
+        <div><span className="eyebrow">{fr ? 'DEMANDE DE VENDEUR' : 'SELLER APPLICATION'}</span><h2 id="seller-details-title">{business.business_name || seller.full_name || seller.email || (fr ? 'Compte vendeur' : 'Seller account')}</h2></div>
+        <button ref={closeRef} type="button" className="outline small seller-details-close" onClick={onClose} aria-label={fr ? 'Fermer les détails' : 'Close seller details'}><X size={18}/></button>
+      </header>
+      <p id="seller-details-copy">{fr ? 'Coordonnées du compte et informations professionnelles envoyées avec la demande.' : 'Account contact and business information submitted with this application.'}</p>
+      <section className="seller-details-section" aria-labelledby="seller-account-heading">
+        <h3 id="seller-account-heading">{fr ? 'Compte' : 'Account'}</h3>
+        <dl className="seller-details-grid">
+          {detail(fr ? 'Nom complet' : 'Full name', seller.full_name)}
+          {detail(fr ? 'Statut' : 'Status', statusLabel)}
+          {detail(fr ? 'Adresse e-mail' : 'Email address', seller.email ? <a href={`mailto:${seller.email}`}>{seller.email}</a> : '—')}
+          {detail(fr ? 'Téléphone' : 'Phone', phone ? <a href={`tel:${phone}`}>{phone}</a> : '—')}
+          {detail(fr ? 'Demande reçue' : 'Application received', submittedAt)}
+        </dl>
+      </section>
+      <section className="seller-details-section" aria-labelledby="seller-business-heading">
+        <h3 id="seller-business-heading">{fr ? 'Entreprise' : 'Business'}</h3>
+        <dl className="seller-details-grid">
+          {detail(fr ? 'Nom de l’entreprise' : 'Business name', business.business_name)}
+          {detail(fr ? 'Validation du profil' : 'Profile approval', business.approval_status)}
+          {detail(fr ? 'Adresse professionnelle' : 'Business location', business.address)}
+          {detail(fr ? 'Visibilité marketplace' : 'Marketplace visibility', business.marketplace_visible === false ? (fr ? 'Masquée' : 'Hidden') : business.marketplace_visible === true ? (fr ? 'Visible' : 'Visible') : '—')}
+          {detail(fr ? 'Produits et services proposés' : 'Products and services offered', business.business_description, 'seller-detail-wide')}
+        </dl>
+      </section>
+      <div className="confirm-actions"><button type="button" className="outline" onClick={onClose}>{fr ? 'Fermer' : 'Close'}</button></div>
+    </section>
+  </div>;
 }
 
 function SellerActionDialog({ actionTarget, fr, busy, onCancel, onConfirm }) {

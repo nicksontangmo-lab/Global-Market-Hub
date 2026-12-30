@@ -57,10 +57,10 @@ export default function AdminWorkspace({profile}){
     try{
       let result;
       if(section==='categories')result=await categoryRequest('list');
-      else if(section==='products'){const query=await supabase.from('products').select('*, seller:profiles(full_name,email)').order('created_at',{ascending:false});if(query.error)throw query.error;result=query.data;}
+      else if(section==='products'){const query=await supabase.from('products').select('*, seller:profiles!products_seller_id_fkey(full_name,email)').order('created_at',{ascending:false});if(query.error)throw query.error;result=query.data;}
       else if(section==='sales'){const query=await supabase.from('sales').select('*, items:sale_items(*), commission:commissions(*)').order('created_at',{ascending:false});if(query.error)throw query.error;result=query.data;}
-      else if(section==='commissions'){const query=await supabase.from('commissions').select('*, sale:sales(*), payments:commission_payments(*), seller:profiles(full_name,email)').order('due_at');if(query.error)throw query.error;result=query.data;}
-      else if(section==='agreements'){const query=await supabase.from('commission_agreements').select('*, seller:profiles(full_name,email)').order('created_at',{ascending:false});if(query.error)throw query.error;result=query.data;}
+      else if(section==='commissions'){const query=await supabase.from('commissions').select('*, sale:sales(*), payments:commission_payments(*), seller:profiles!commissions_seller_id_fkey(full_name,email)').order('due_at');if(query.error)throw query.error;result=query.data;}
+      else if(section==='agreements'){const query=await supabase.from('commission_agreements').select('*, seller:profiles!commission_agreements_seller_id_fkey(full_name,email)').order('created_at',{ascending:false});if(query.error)throw query.error;result=query.data;}
       else if(section==='sub-admins'){const query=await supabase.rpc('admin_manage_sub_admin',{p_action:'list'});if(query.error)throw query.error;result=query.data;}
       else if(section==='reports'){const query=await supabase.rpc('admin_report_data');if(query.error)throw query.error;result=query.data;}
       else if(section==='settings'){const query=await supabase.from('platform_settings').select('*').order('key');if(query.error)throw query.error;result=query.data;}
